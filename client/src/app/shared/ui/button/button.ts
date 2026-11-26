@@ -6,7 +6,7 @@ import {
   input,
 } from '@angular/core';
 
-export type Variante = 'primary' | 'secondary' | 'outline';
+export type Variante = 'primary' | 'secondary' | 'outline' | 'link';
 export type Tamanho = 'sm' | 'lg';
 export type Tipo = 'button' | 'submit' | 'reset';
 
@@ -22,9 +22,12 @@ export class Button {
   readonly desabilitado = input(false, { transform: booleanAttribute });
   readonly rotuloAria = input<string | undefined>(undefined);
 
-  readonly classes = computed(() =>
-    ['btn', `btn-${this.variante()}`, this.tamanho() ? `btn-${this.tamanho()}` : '']
+  readonly classes = computed(() => {
+    // O Bootstrap não define `.btn-outline`; a variante mapeada é a primária.
+    const classeVariante =
+      this.variante() === 'outline' ? 'btn-outline-primary' : `btn-${this.variante()}`;
+    return ['btn', classeVariante, this.tamanho() ? `btn-${this.tamanho()}` : '']
       .filter(Boolean)
-      .join(' '),
-  );
+      .join(' ');
+  });
 }

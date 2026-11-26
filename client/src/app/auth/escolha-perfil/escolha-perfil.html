@@ -1,21 +1,39 @@
-<section class="mx-auto" style="max-width: 32rem">
-  <h1 class="h3">Bem-vindo ao PontoBarber</h1>
-  <p class="text-body-secondary">Como você deseja entrar?</p>
+<main class="pb-auth d-flex align-items-center justify-content-center px-3 py-4 py-md-5">
+  <section class="pb-auth-card card border bg-white w-100" aria-labelledby="pb-titulo">
+    <div class="card-body p-4 p-md-5">
+      <div class="d-flex align-items-center gap-2 mb-4">
+        <span
+          class="pb-monogram d-inline-flex align-items-center justify-content-center rounded-3 fw-semibold"
+          aria-hidden="true"
+          >PB</span
+        >
+        <span class="h6 mb-0 fw-semibold">PontoBarber</span>
+      </div>
 
-  <div class="d-grid gap-3">
-    <app-button (click)="selecionado.emit('cliente')">Sou cliente</app-button>
-    <app-button variante="outline" (click)="selecionado.emit('profissional')">
-      Sou profissional
-    </app-button>
-  </div>
+      <h1 id="pb-titulo" class="h3 mb-2">Bem-vindo ao PontoBarber</h1>
+      <p class="text-body-secondary mb-4">Como você deseja entrar?</p>
 
-  <p class="mt-4">Já possui conta?</p>
-  <div class="d-flex flex-wrap gap-3">
-    <button type="button" class="btn btn-link p-0" (click)="entrar.emit()">
-      Entrar como cliente
-    </button>
-    <button type="button" class="btn btn-link p-0" (click)="entrarProfissional.emit()">
-      Entrar como profissional
-    </button>
-  </div>
-</section>
+      <div class="pb-acoes pb-acoes-bloco d-grid gap-3">
+        <app-button (click)="selecionado.emit('cliente')">
+          <i class="bi bi-person me-2" aria-hidden="true"></i>Sou cliente
+        </app-button>
+        <app-button variante="outline" (click)="selecionado.emit('profissional')">
+          <i class="bi bi-scissors me-2" aria-hidden="true"></i>Sou profissional
+        </app-button>
+      </div>
+
+      <div class="d-flex align-items-center gap-3 my-4">
+        <span class="flex-grow-1 border-top" aria-hidden="true"></span>
+        <span class="text-body-secondary small">Já possui conta?</span>
+        <span class="flex-grow-1 border-top" aria-hidden="true"></span>
+      </div>
+
+      <div class="pb-acoes d-grid gap-2 d-sm-flex justify-content-sm-center">
+        <app-button variante="link" (click)="entrar.emit()">Entrar como cliente</app-button>
+        <app-button variante="link" (click)="entrarProfissional.emit()">
+          Entrar como profissional
+        </app-button>
+      </div>
+    </div>
+  </section>
+</main>

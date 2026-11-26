@@ -27,6 +27,9 @@ export class Cadastro {
 
   readonly eProfissional = () => this.perfil() === 'profissional';
 
+  readonly carregando = this.auth.carregando;
+  readonly sucesso = this.auth.sucesso;
+
   enviar(): void {
     if (this.eProfissional()) {
       const dados: RegistroProfissional = {

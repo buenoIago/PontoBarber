@@ -1,18 +1,61 @@
 // Tokens semânticos do tema (ADR-026).
-// Nenhuma paleta própria é inventada: os tokens são aliases dos valores já
-// definidos pelo Bootstrap 5.3 e de suas custom properties.
+// Paleta aprovada na Etapa 2. Este parcial é importado ANTES das variáveis
+// do Bootstrap: os overrides Sass abaixo usam a mesma convenção `!default`
+// do framework e, por isso, precisam existir antes da declaração original.
 
-$pb-color-accent: $primary;
-$pb-color-surface: $body-bg;
-$pb-color-text: $body-color;
-$pb-radius-control: $border-radius;
-$pb-font-family: $font-family-sans-serif;
+// Paleta
+$pb-color-brand: #1f2937;
+$pb-color-accent: #9c5a22;
+$pb-color-accent-hover: #814915;
+$pb-color-accent-active: #6e3f16;
+$pb-color-bg: #f6f6f4;
+$pb-color-surface: #ffffff;
+$pb-color-surface-muted: #efefec;
+$pb-color-text: #1f2937;
+$pb-color-text-muted: #52525b;
+$pb-color-border: #e4e4e1;
+$pb-color-border-strong: #d4d4d0;
+$pb-color-danger: #b42318;
+$pb-color-danger-bg: #fdf3f2;
+$pb-color-danger-border: #f1c7c3;
+$pb-color-danger-text: #8c1d18;
+$pb-color-success: #1b7a4b;
+
+// Raios
+$pb-radius-control: 0.375rem;
+$pb-radius-card: 0.5rem;
+
+// Overrides das variáveis do Bootstrap (devem preceder `variables.scss`).
+$primary: $pb-color-accent;
+$secondary: $pb-color-text-muted;
+$success: $pb-color-success;
+$danger: $pb-color-danger;
+$body-color: $pb-color-text;
+$body-secondary-color: $pb-color-text-muted;
+$body-bg: $pb-color-bg;
+$link-color: $pb-color-accent;
+$border-color: $pb-color-border;
+$input-border-color: $pb-color-border-strong;
 
 :root {
-  --pb-color-accent: var(--bs-primary);
-  --pb-color-surface: var(--bs-body-bg);
-  --pb-color-text: var(--bs-body-color);
-  --pb-radius-control: var(--bs-border-radius);
+  --pb-color-brand: #{$pb-color-brand};
+  --pb-color-accent: #{$pb-color-accent};
+  --pb-color-accent-hover: #{$pb-color-accent-hover};
+  --pb-color-accent-active: #{$pb-color-accent-active};
+  --pb-color-bg: #{$pb-color-bg};
+  --pb-color-surface: #{$pb-color-surface};
+  --pb-color-surface-muted: #{$pb-color-surface-muted};
+  --pb-color-text: #{$pb-color-text};
+  --pb-color-text-muted: #{$pb-color-text-muted};
+  --pb-color-border: #{$pb-color-border};
+  --pb-color-border-strong: #{$pb-color-border-strong};
+  --pb-color-danger: #{$pb-color-danger};
+  --pb-color-danger-bg: #{$pb-color-danger-bg};
+  --pb-color-danger-border: #{$pb-color-danger-border};
+  --pb-color-danger-text: #{$pb-color-danger-text};
+  --pb-color-success: #{$pb-color-success};
+  --pb-radius-control: #{$pb-radius-control};
+  --pb-radius-card: #{$pb-radius-card};
   --pb-font-family: var(--bs-body-font-family);
-  --pb-focus-ring-color: var(--bs-focus-ring-color);
+  --pb-focus-ring-color: rgba(156, 90, 34, 0.25);
 }

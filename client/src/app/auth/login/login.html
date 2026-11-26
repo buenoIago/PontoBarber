@@ -1,47 +1,67 @@
-<section class="mx-auto" style="max-width: 32rem">
-  <h1 class="h3">Entrar</h1>
+<main class="pb-auth d-flex align-items-center justify-content-center px-3 py-4 py-md-5">
+  <section class="pb-auth-card card border bg-white w-100" aria-labelledby="pb-login-titulo">
+    <div class="card-body p-4 p-md-5">
+      <div class="d-flex align-items-center gap-2 mb-4">
+        <span
+          class="pb-monogram d-inline-flex align-items-center justify-content-center rounded-3 fw-semibold"
+          aria-hidden="true"
+          >PB</span
+        >
+        <span class="h6 mb-0 fw-semibold">PontoBarber</span>
+      </div>
 
-  <p class="text-body-secondary">
-    @if (eCliente()) {
-      Informe seu e-mail para receber um código de acesso.
-    } @else {
-      Informe seu e-mail e senha de profissional.
-    }
-  </p>
+      <h1 id="pb-login-titulo" class="h3 mb-2">Entrar</h1>
+      <p class="text-body-secondary mb-4">
+        @if (eCliente()) {
+          Informe seu e-mail para receber um código de acesso.
+        } @else {
+          Informe seu e-mail e senha de profissional.
+        }
+      </p>
 
-  <form (submit)="entrar(); $event.preventDefault()">
-    <app-form-field id="login-email" rotulo="E-mail" [obrigatorio]="true">
-      <input
-        id="login-email"
-        name="email"
-        type="email"
-        class="form-control"
-        autocomplete="email"
-        [value]="email()"
-        (input)="alterarEmail($event)"
-        required
-      />
-    </app-form-field>
+      <form (submit)="entrar(); $event.preventDefault()">
+        <app-form-field id="login-email" rotulo="E-mail" [obrigatorio]="true">
+          <input
+            id="login-email"
+            name="email"
+            type="email"
+            class="form-control"
+            autocomplete="email"
+            [value]="email()"
+            (input)="alterarEmail($event)"
+            required
+          />
+        </app-form-field>
 
-    @if (!eCliente()) {
-      <app-form-field id="login-senha" rotulo="Senha" [obrigatorio]="true">
-        <input
-          id="login-senha"
-          name="senha"
-          type="password"
-          class="form-control"
-          autocomplete="current-password"
-          [value]="senha()"
-          (input)="alterarSenha($event)"
-          required
-        />
-      </app-form-field>
-    }
+        @if (!eCliente()) {
+          <app-form-field id="login-senha" rotulo="Senha" [obrigatorio]="true">
+            <input
+              id="login-senha"
+              name="senha"
+              type="password"
+              class="form-control"
+              autocomplete="current-password"
+              [value]="senha()"
+              (input)="alterarSenha($event)"
+              required
+            />
+          </app-form-field>
+        }
 
-    <div class="d-grid">
-      <app-button tipo="submit">{{ eCliente() ? 'Enviar código' : 'Entrar' }}</app-button>
+        <div class="pb-acoes pb-acoes-bloco d-grid">
+          <app-button tipo="submit" [desabilitado]="carregando()">
+            {{ eCliente() ? 'Enviar código' : 'Entrar' }}
+          </app-button>
+        </div>
+
+        @if (carregando()) {
+          <p class="form-text mt-3" role="status">Enviando...</p>
+        }
+      </form>
+
+      <div class="text-center mt-4">
+        <app-button variante="link" (click)="voltar.emit()">Voltar</app-button>
+      </div>
     </div>
-  </form>
-
-  <button type="button" class="btn btn-link mt-3" (click)="voltar.emit()">Voltar</button>
-</section>
+  </section>
+</main>

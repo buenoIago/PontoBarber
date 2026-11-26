@@ -22,6 +22,8 @@ export class Login {
 
   readonly eCliente = () => this.perfil() === 'cliente';
 
+  readonly carregando = this.auth.carregando;
+
   alterarEmail(evento: Event): void {
     this.email.set((evento.target as HTMLInputElement).value);
   }

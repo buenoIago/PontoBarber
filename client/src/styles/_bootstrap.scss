@@ -4,22 +4,28 @@
 
 // Base obrigatória
 @import 'bootstrap/scss/functions';
+
+// Tokens e overrides vêm antes das variáveis: o Bootstrap declara suas
+// variáveis com !default e ignora valores definidos depois da importação.
+@import 'tokens';
+
 @import 'bootstrap/scss/variables';
 @import 'bootstrap/scss/variables-dark';
-
-// Tokens SCSS dependem das variáveis acima
-@import 'tokens';
 
 @import 'bootstrap/scss/maps';
 @import 'bootstrap/scss/mixins';
 @import 'bootstrap/scss/root';
 
-// Parciais estruturais necessários nesta etapa
+// Parciais estruturais necessários nesta etapa. Botão, alerta e card
+// (shared/ui) dependem destes; demais componentes entram quando necessários.
 @import 'bootstrap/scss/reboot';
 @import 'bootstrap/scss/type';
 @import 'bootstrap/scss/images';
 @import 'bootstrap/scss/containers';
 @import 'bootstrap/scss/grid';
+@import 'bootstrap/scss/buttons';
+@import 'bootstrap/scss/alert';
+@import 'bootstrap/scss/card';
 @import 'bootstrap/scss/helpers';
 @import 'bootstrap/scss/utilities';
 
