@@ -1,111 +1,269 @@
 @if (erro()) {
-  <div class="alert alert-danger" role="alert">{{ erro() }}</div>
-}
-
-@if (exibirConta() && eProfissional() && vinculosDisponiveis().length > 1 && !barbeariaId()) {
-  <section class="container py-3" aria-label="Seleção de barbearia">
-    <p>Você possui mais de uma barbearia ativa. Escolha uma para continuar:</p>
-    <div class="d-flex flex-wrap gap-2">
-      @for (vinculo of vinculosDisponiveis(); track vinculo.id) {
-        <app-button (click)="selecionarVinculo(vinculo)">
-          Barbearia {{ vinculo.barbeariaId.slice(0, 8) }}
-        </app-button>
-      }
-    </div>
-  </section>
+  <div class="alert alert-danger pb-global-alert" role="alert">{{ erro() }}</div>
 }
 
 @if (exibirConta()) {
-  <nav aria-label="Navegação principal" class="container py-3 d-flex gap-2 flex-wrap">
-    <app-button variante="outline" tamanho="sm" (click)="abrirConta()">Minha conta</app-button>
-    <app-button variante="outline" tamanho="sm" (click)="abrirNotificacoes()">
-      Notificações
-      @if (naoLidas() > 0) {
-        ({{ naoLidas() }})
+  <div class="pb-shell">
+    <a class="visually-hidden-focusable" href="#conteudo">Pular para o conteúdo</a>
+
+    <button
+      type="button"
+      class="pb-menu-toggle d-lg-none"
+      aria-controls="pb-sidebar"
+      [attr.aria-expanded]="menuAberto()"
+      [attr.aria-label]="menuAberto() ? 'Fechar menu' : 'Abrir menu'"
+      (click)="alternarMenu()"
+    >
+      @if (menuAberto()) {
+        <i class="bi bi-x" aria-hidden="true"></i>
+      } @else {
+        <i class="bi bi-list" aria-hidden="true"></i>
       }
-    </app-button>
+      <span>Menu</span>
+    </button>
 
-    @if (eProfissional()) {
-      <app-button variante="outline" tamanho="sm" (click)="abrirCriarBarbearia()">
-        Criar barbearia
-      </app-button>
-      <app-button variante="outline" tamanho="sm" (click)="abrirEntrarBarbearia()">
-        Entrar em barbearia
-      </app-button>
-      <app-button variante="outline" tamanho="sm" (click)="abrirProfissionais()">
-        Profissionais
-      </app-button>
-      <app-button variante="outline" tamanho="sm" (click)="abrirHorarios()">Horários</app-button>
-      <app-button variante="outline" tamanho="sm" (click)="abrirDisponibilidade()">
-        Disponibilidade
-      </app-button>
-      <app-button variante="outline" tamanho="sm" (click)="abrirBloqueios()">Bloqueios</app-button>
-      <app-button variante="outline" tamanho="sm" (click)="abrirDashboard()">Dashboard</app-button>
-      <app-button variante="outline" tamanho="sm" (click)="abrirAgenda()">Agenda</app-button>
-      @if (eProprietario()) {
-        <app-button variante="outline" tamanho="sm" (click)="abrirClientes()">Clientes</app-button>
+    @if (menuAberto()) {
+      <div class="pb-sidebar-overlay d-lg-none" (click)="fecharMenu()" aria-hidden="true"></div>
+    }
+
+    <nav
+      id="pb-sidebar"
+      class="pb-sidebar"
+      [class.pb-sidebar--aberto]="menuAberto()"
+      aria-label="Navegação principal"
+      (keydown.escape)="fecharMenu()"
+    >
+      <div class="pb-sidebar-marca">
+        <span
+          class="pb-monogram d-inline-flex align-items-center justify-content-center rounded-3 fw-semibold"
+          aria-hidden="true"
+          >PB</span
+        >
+        <span class="fw-semibold">PontoBarber</span>
+      </div>
+
+      <div class="pb-sidebar-grupo">
+        <p class="pb-sidebar-titulo">Geral</p>
+        <button
+          type="button"
+          class="pb-nav-item"
+          [class.pb-nav-item--ativo]="telaAtiva() === 'conta'"
+          (click)="abrirConta(); fecharMenu()"
+        >
+          <i class="bi bi-person" aria-hidden="true"></i>
+          <span>Minha conta</span>
+        </button>
+        <button
+          type="button"
+          class="pb-nav-item"
+          [class.pb-nav-item--ativo]="telaAtiva() === 'notificacoes'"
+          (click)="abrirNotificacoes(); fecharMenu()"
+        >
+          <i class="bi bi-bell" aria-hidden="true"></i>
+          <span>Notificações</span>
+          @if (naoLidas() > 0) {
+            <span class="pb-nav-badge">{{ naoLidas() }}</span>
+          }
+        </button>
+      </div>
+
+      @if (eProfissional()) {
+        <div class="pb-sidebar-grupo">
+          <p class="pb-sidebar-titulo">Barbearia</p>
+          <button
+            type="button"
+            class="pb-nav-item"
+            [class.pb-nav-item--ativo]="telaAtiva() === 'criar-barbearia'"
+            (click)="abrirCriarBarbearia(); fecharMenu()"
+          >
+            <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            <span>Criar barbearia</span>
+          </button>
+          <button
+            type="button"
+            class="pb-nav-item"
+            [class.pb-nav-item--ativo]="telaAtiva() === 'entrar-barbearia'"
+            (click)="abrirEntrarBarbearia(); fecharMenu()"
+          >
+            <i class="bi bi-door-open" aria-hidden="true"></i>
+            <span>Entrar em barbearia</span>
+          </button>
+          <button
+            type="button"
+            class="pb-nav-item"
+            [class.pb-nav-item--ativo]="telaAtiva() === 'profissionais'"
+            (click)="abrirProfissionais(); fecharMenu()"
+          >
+            <i class="bi bi-people" aria-hidden="true"></i>
+            <span>Profissionais</span>
+          </button>
+          <button
+            type="button"
+            class="pb-nav-item"
+            [class.pb-nav-item--ativo]="telaAtiva() === 'horarios'"
+            (click)="abrirHorarios(); fecharMenu()"
+          >
+            <i class="bi bi-clock" aria-hidden="true"></i>
+            <span>Horários</span>
+          </button>
+          <button
+            type="button"
+            class="pb-nav-item"
+            [class.pb-nav-item--ativo]="telaAtiva() === 'disponibilidade'"
+            (click)="abrirDisponibilidade(); fecharMenu()"
+          >
+            <i class="bi bi-calendar-week" aria-hidden="true"></i>
+            <span>Disponibilidade</span>
+          </button>
+          <button
+            type="button"
+            class="pb-nav-item"
+            [class.pb-nav-item--ativo]="telaAtiva() === 'bloqueios'"
+            (click)="abrirBloqueios(); fecharMenu()"
+          >
+            <i class="bi bi-calendar-x" aria-hidden="true"></i>
+            <span>Bloqueios</span>
+          </button>
+          <button
+            type="button"
+            class="pb-nav-item"
+            [class.pb-nav-item--ativo]="telaAtiva() === 'dashboard'"
+            (click)="abrirDashboard(); fecharMenu()"
+          >
+            <i class="bi bi-speedometer2" aria-hidden="true"></i>
+            <span>Dashboard</span>
+          </button>
+          @if (eProprietario()) {
+            <button
+              type="button"
+              class="pb-nav-item"
+              [class.pb-nav-item--ativo]="telaAtiva() === 'clientes'"
+              (click)="abrirClientes(); fecharMenu()"
+            >
+              <i class="bi bi-person-badge" aria-hidden="true"></i>
+              <span>Clientes</span>
+            </button>
+          }
+        </div>
       }
-    }
 
-    <app-button variante="outline" tamanho="sm" (click)="abrirServicos()">Serviços</app-button>
-    @if (!eProfissional()) {
-      <app-button variante="outline" tamanho="sm" (click)="abrirAgendar()">Agendar</app-button>
-      <app-button variante="outline" tamanho="sm" (click)="abrirMeus()"
-        >Meus agendamentos</app-button
-      >
-    }
-  </nav>
+      <div class="pb-sidebar-grupo">
+        <p class="pb-sidebar-titulo">Agendamentos</p>
+        @if (eProfissional()) {
+          <button
+            type="button"
+            class="pb-nav-item"
+            [class.pb-nav-item--ativo]="telaAtiva() === 'agenda'"
+            (click)="abrirAgenda(); fecharMenu()"
+          >
+            <i class="bi bi-calendar3" aria-hidden="true"></i>
+            <span>Agenda</span>
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="pb-nav-item"
+            [class.pb-nav-item--ativo]="telaAtiva() === 'agendar'"
+            (click)="abrirAgendar(); fecharMenu()"
+          >
+            <i class="bi bi-calendar2-check" aria-hidden="true"></i>
+            <span>Agendar</span>
+          </button>
+          <button
+            type="button"
+            class="pb-nav-item"
+            [class.pb-nav-item--ativo]="telaAtiva() === 'meus'"
+            (click)="abrirMeus(); fecharMenu()"
+          >
+            <i class="bi bi-list-check" aria-hidden="true"></i>
+            <span>Meus agendamentos</span>
+          </button>
+        }
+        <button
+          type="button"
+          class="pb-nav-item"
+          [class.pb-nav-item--ativo]="telaAtiva() === 'servicos'"
+          (click)="abrirServicos(); fecharMenu()"
+        >
+          <i class="bi bi-scissors" aria-hidden="true"></i>
+          <span>Serviços</span>
+        </button>
+      </div>
 
-  @switch (tela()) {
-    @case ('conta') {
-      <app-conta />
-    }
-    @case ('criar-barbearia') {
-      <app-cadastro-barbearia (criada)="abrirDashboard()" />
-    }
-    @case ('entrar-barbearia') {
-      <app-entrar-barbearia (entrou)="abrirProfissionais()" />
-    }
-    @case ('profissionais') {
-      <app-profissionais />
-    }
-    @case ('servicos') {
-      <app-catalogo-servicos />
-    }
-    @case ('agenda') {
-      <app-agenda (detalheSolicitado)="abrirDetalheDaAgenda()" />
-    }
-    @case ('agendar') {
-      <app-agendamento-publico />
-    }
-    @case ('meus') {
-      <app-meus-agendamentos (detalheSolicitado)="abrirDetalheDosMeus()" />
-    }
-    @case ('detalhe') {
-      <app-detalhe-agendamento (voltar)="voltarDeDetalhe()" />
-    }
-    @case ('clientes') {
-      <app-clientes />
-    }
-    @case ('dashboard') {
-      <app-dashboard />
-    }
-    @case ('notificacoes') {
-      <app-notificacoes />
-    }
-    @case ('horarios') {
-      <app-horarios-config />
-    }
-    @case ('disponibilidade') {
-      <app-disponibilidade-config />
-    }
-    @case ('bloqueios') {
-      <app-bloqueios-config />
-    }
-    @default {
-      <app-conta />
-    }
-  }
+      <div class="pb-sidebar-grupo pb-sidebar-grupo--fim">
+        <button type="button" class="pb-nav-item pb-nav-item--sair" (click)="sair()">
+          <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+          <span>Sair</span>
+        </button>
+      </div>
+    </nav>
+
+    <main id="conteudo" class="pb-conteudo">
+      @if (exibirConta() && eProfissional() && vinculosDisponiveis().length > 1 && !barbeariaId()) {
+        <section class="card border bg-white mb-4 p-3" aria-label="Seleção de barbearia">
+          <p>Você possui mais de uma barbearia ativa. Escolha uma para continuar:</p>
+          <div class="d-flex flex-wrap gap-2">
+            @for (vinculo of vinculosDisponiveis(); track vinculo.id) {
+              <app-button (click)="selecionarVinculo(vinculo)">
+                Barbearia {{ vinculo.barbeariaId.slice(0, 8) }}
+              </app-button>
+            }
+          </div>
+        </section>
+      }
+
+      @switch (tela()) {
+        @case ('conta') {
+          <app-conta />
+        }
+        @case ('criar-barbearia') {
+          <app-cadastro-barbearia (criada)="abrirDashboard()" />
+        }
+        @case ('entrar-barbearia') {
+          <app-entrar-barbearia (entrou)="abrirProfissionais()" />
+        }
+        @case ('profissionais') {
+          <app-profissionais />
+        }
+        @case ('servicos') {
+          <app-catalogo-servicos />
+        }
+        @case ('agenda') {
+          <app-agenda (detalheSolicitado)="abrirDetalheDaAgenda()" />
+        }
+        @case ('agendar') {
+          <app-agendamento-publico />
+        }
+        @case ('meus') {
+          <app-meus-agendamentos (detalheSolicitado)="abrirDetalheDosMeus()" />
+        }
+        @case ('detalhe') {
+          <app-detalhe-agendamento (voltar)="voltarDeDetalhe()" />
+        }
+        @case ('clientes') {
+          <app-clientes />
+        }
+        @case ('dashboard') {
+          <app-dashboard />
+        }
+        @case ('notificacoes') {
+          <app-notificacoes />
+        }
+        @case ('horarios') {
+          <app-horarios-config />
+        }
+        @case ('disponibilidade') {
+          <app-disponibilidade-config />
+        }
+        @case ('bloqueios') {
+          <app-bloqueios-config />
+        }
+        @default {
+          <app-conta />
+        }
+      }
+    </main>
+  </div>
 } @else {
   @switch (tela()) {
     @case ('escolha') {

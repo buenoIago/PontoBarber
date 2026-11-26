@@ -91,6 +91,7 @@ export class App {
   private readonly telaState = signal<Tela>('escolha');
   private readonly origemDetalhe = signal<Tela>('agenda');
   private readonly perfilState = signal<TipoPerfil>('cliente');
+  readonly menuAberto = signal(false);
 
   readonly tela = this.telaState.asReadonly();
   readonly perfil = this.perfilState.asReadonly();
@@ -100,6 +101,9 @@ export class App {
   readonly barbeariaId = this.barbearias.barbeariaId;
 
   readonly exibirConta = computed(() => this.conta() !== null);
+  readonly telaAtiva = computed(() =>
+    this.telaState() === 'detalhe' ? this.origemDetalhe() : this.telaState(),
+  );
   readonly eProfissional = computed(() => this.conta()?.tipo === 'Professional');
   readonly eProprietario = computed(
     () => this.eProfissional() && this.barbearias.barbearia()?.codigoConvite != null,
@@ -240,5 +244,18 @@ export class App {
   abrirBloqueios(): void {
     this.auth.limparErro();
     this.telaState.set('bloqueios');
+  }
+
+  alternarMenu(): void {
+    this.menuAberto.update((aberto) => !aberto);
+  }
+
+  fecharMenu(): void {
+    this.menuAberto.set(false);
+  }
+
+  sair(): void {
+    this.fecharMenu();
+    this.auth.sair();
   }
 }
