@@ -29,5 +29,8 @@
 @import 'bootstrap/scss/helpers';
 @import 'bootstrap/scss/utilities';
 
+// Mantém apenas os utilitários usados antes da geração das classes.
+@import 'utilities-custom';
+
 // API de utilities por último
 @import 'bootstrap/scss/utilities/api';

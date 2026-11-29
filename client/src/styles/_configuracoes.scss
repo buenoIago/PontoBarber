@@ -1,0 +1,278 @@
+// Configurações da barbearia: composições próprias para horários,
+// disponibilidade e bloqueios, dentro da identidade aprovada.
+
+.pb-config-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--pb-color-border);
+
+  h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0.25rem 0 0;
+    color: var(--pb-color-text-muted);
+    font-size: 0.875rem;
+  }
+}
+
+.pb-config-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+  margin: 1.25rem 0;
+  padding: 1rem;
+  border: 1px solid var(--pb-color-border);
+  border-radius: var(--pb-radius-card);
+  background-color: var(--pb-color-surface);
+
+  app-form-field {
+    width: min(100%, 20rem);
+  }
+}
+
+.pb-config-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--pb-color-border);
+
+  app-button > button {
+    min-height: 44px;
+  }
+}
+
+.pb-config-vazio {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.25rem;
+  padding: 1.25rem;
+  border: 1px dashed var(--pb-color-border);
+  border-radius: var(--pb-radius-card);
+  background-color: var(--pb-color-surface);
+}
+
+.pb-config-vazio-icone {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--pb-radius-control);
+  background-color: var(--pb-color-surface-muted);
+  color: var(--pb-color-accent);
+  font-size: 1.25rem;
+}
+
+// Horários de funcionamento.
+.pb-dias {
+  overflow: hidden;
+  border: 1px solid var(--pb-color-border);
+  border-radius: var(--pb-radius-card);
+  background-color: var(--pb-color-surface);
+}
+
+.pb-dia {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) minmax(0, 2fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+
+  > .pb-estado {
+    justify-self: start;
+  }
+}
+
+.pb-dia + .pb-dia {
+  border-top: 1px solid var(--pb-color-border);
+}
+
+.pb-dia--fechado {
+  background-color: var(--pb-color-surface-muted);
+  color: var(--pb-color-text-muted);
+}
+
+.pb-dia-nome {
+  font-weight: 600;
+}
+
+.pb-dia-horarios {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.pb-dia-horario small {
+  display: block;
+  color: var(--pb-color-text-muted);
+  font-size: 0.75rem;
+}
+
+.pb-dia-horario strong {
+  font-size: 1.0625rem;
+}
+
+.pb-dia-edicao label {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--pb-color-text-muted);
+  font-size: 0.75rem;
+}
+
+.pb-dia-check {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+}
+
+// Disponibilidade semanal.
+.pb-janelas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.pb-janela {
+  padding: 1rem;
+  border: 1px solid var(--pb-color-border);
+  border-left: 3px solid var(--pb-color-accent);
+  border-radius: var(--pb-radius-card);
+  background-color: var(--pb-color-surface);
+}
+
+.pb-janela--vazia {
+  border-left-color: var(--pb-color-border-strong);
+  background-color: var(--pb-color-surface-muted);
+  color: var(--pb-color-text-muted);
+}
+
+.pb-janela-nome {
+  font-weight: 600;
+}
+
+.pb-janela-horario {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.375rem;
+  font-size: 0.9375rem;
+}
+
+.pb-janela-edicao {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.pb-janela-edicao label {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--pb-color-text-muted);
+  font-size: 0.75rem;
+}
+
+// Bloqueios da agenda.
+.pb-bloqueio-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.pb-bloqueio-grade {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.pb-bloqueio-lista {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.pb-bloqueio {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--pb-color-border);
+  border-radius: var(--pb-radius-card);
+  background-color: var(--pb-color-surface);
+}
+
+.pb-bloqueio-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--pb-radius-control);
+  background-color: var(--pb-color-surface-muted);
+  color: var(--pb-color-accent);
+  font-size: 1.125rem;
+}
+
+.pb-bloqueio-periodo {
+  font-weight: 600;
+}
+
+.pb-bloqueio-motivo {
+  color: var(--pb-color-text-muted);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 575.98px) {
+  .pb-dia {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.75rem;
+  }
+
+  .pb-dia-nome {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .pb-dia > .pb-estado,
+  .pb-dia > .pb-dia-check {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .pb-dia-horarios {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .pb-bloqueio {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .pb-bloqueio app-button {
+    grid-column: 1 / -1;
+  }
+
+  .pb-bloqueio app-button > button {
+    width: 100%;
+  }
+}
+
+@media (min-width: 992px) {
+  .pb-janelas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

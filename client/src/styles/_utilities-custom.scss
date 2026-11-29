@@ -1,0 +1,19 @@
+// Utilitários do Bootstrap efetivamente usados pelos templates.
+// Reduz o CSS gerado sem alterar nenhuma classe utilizada pela aplicação.
+
+$pb-utilities-chaves:
+  align, align-items, background-color, border, border-top, color, display, flex-grow, flex-wrap,
+  font-size, font-weight, gap, height, justify-content, margin, margin-bottom, margin-end,
+  margin-start, margin-top, margin-x, margin-y, padding, padding-bottom, padding-end, padding-start,
+  padding-top, padding-x, padding-y, rounded, text-align, text-color, text-transform, width;
+
+$pb-utilities: ();
+@each $chave in $pb-utilities-chaves {
+  $pb-utilities: map-merge(
+    $pb-utilities,
+    (
+      $chave: map-get($utilities, $chave),
+    )
+  );
+}
+$utilities: $pb-utilities;

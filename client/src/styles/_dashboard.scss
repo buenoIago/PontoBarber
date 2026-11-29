@@ -1,0 +1,279 @@
+// Composição própria do Dashboard: painel operacional de barbearia.
+
+.pb-dashboard {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.pb-dashboard-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.5rem;
+  overflow: hidden;
+  border-radius: var(--pb-radius-card);
+  background-color: var(--pb-color-brand);
+  color: var(--pb-color-surface);
+
+  &::before {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background-color: var(--pb-color-accent);
+    content: '';
+  }
+
+  h1 {
+    margin: 0;
+    color: var(--pb-color-surface);
+    font-size: 1.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  p {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.72);
+  }
+}
+
+.pb-dashboard-hero-icone {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--pb-radius-card);
+  background-color: var(--pb-color-accent);
+  font-size: 1.25rem;
+}
+
+.pb-dashboard-hero-data {
+  text-align: right;
+  font-size: 0.875rem;
+}
+
+.pb-dashboard-metricas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.pb-metrica {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--pb-color-border);
+  border-radius: var(--pb-radius-card);
+  background-color: var(--pb-color-surface);
+}
+
+.pb-metrica--principal {
+  grid-column: 1 / -1;
+  border-color: var(--pb-color-accent);
+  background-color: var(--pb-color-accent);
+
+  .pb-metrica-rotulo {
+    color: rgba(255, 255, 255, 0.78);
+  }
+
+  .pb-metrica-icone {
+    background-color: rgba(255, 255, 255, 0.14);
+    color: var(--pb-color-surface);
+  }
+
+  .pb-metrica-valor {
+    font-size: 2rem;
+  }
+}
+
+.pb-metrica-icone {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--pb-radius-control);
+  background-color: var(--pb-color-surface-muted);
+  color: var(--pb-color-accent);
+}
+
+.pb-metrica-rotulo {
+  display: block;
+  color: var(--pb-color-text-muted);
+  font-size: 0.8125rem;
+}
+
+.pb-metrica-valor {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.pb-metrica--principal .pb-metrica-valor,
+.pb-dashboard-financeiro-valor {
+  color: var(--pb-color-surface);
+}
+
+.pb-dashboard-grade {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.pb-timeline {
+  position: relative;
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &::before {
+    position: absolute;
+    top: 1rem;
+    bottom: 1rem;
+    left: 1.125rem;
+    width: 2px;
+    background-color: var(--pb-color-border);
+    content: '';
+  }
+}
+
+.pb-compromisso {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1rem 1rem 1rem 2.5rem;
+  border: 1px solid var(--pb-color-border);
+  border-radius: var(--pb-radius-card);
+  background-color: var(--pb-color-surface);
+
+  &::before {
+    position: absolute;
+    top: 1.375rem;
+    left: 0.75rem;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    background-color: var(--pb-color-accent);
+    box-shadow: 0 0 0 3px var(--pb-color-surface);
+    content: '';
+  }
+}
+
+.pb-compromisso-hora {
+  color: var(--pb-color-accent);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.pb-compromisso-cliente {
+  font-weight: 600;
+}
+
+.pb-compromisso-detalhe {
+  color: var(--pb-color-text-muted);
+  font-size: 0.875rem;
+}
+
+.pb-compromisso > div {
+  min-width: 0;
+}
+
+.pb-dashboard-lateral {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.pb-dashboard-financeiro {
+  padding: 1.25rem;
+  border-radius: var(--pb-radius-card);
+  background-color: var(--pb-color-accent);
+}
+
+.pb-dashboard-financeiro-valor {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.pb-dashboard-financeiro p:first-child {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 0.8125rem;
+}
+
+.pb-dashboard-panorama {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: var(--pb-radius-card);
+  background-color: var(--pb-color-surface-muted);
+}
+
+.pb-dashboard-panorama-numero {
+  color: var(--pb-color-brand);
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.pb-dashboard-proximo {
+  padding: 1rem;
+  border-left: 3px solid var(--pb-color-accent);
+  border-radius: var(--pb-radius-control);
+  background-color: var(--pb-color-surface);
+}
+
+.pb-dashboard-vazio {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px dashed var(--pb-color-border);
+  border-radius: var(--pb-radius-card);
+  background-color: var(--pb-color-surface);
+}
+
+.pb-dashboard-vazio-icone {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--pb-radius-control);
+  background-color: var(--pb-color-surface-muted);
+  color: var(--pb-color-accent);
+  font-size: 1.25rem;
+}
+
+@media (max-width: 575.98px) {
+  .pb-dashboard-hero-data {
+    display: none;
+  }
+}
+
+@media (min-width: 992px) {
+  .pb-dashboard-metricas {
+    grid-template-columns: 1.4fr 1fr 1fr 1.6fr;
+  }
+
+  .pb-metrica--principal {
+    grid-column: auto;
+  }
+
+  .pb-dashboard-grade {
+    grid-template-columns: minmax(0, 65fr) minmax(0, 35fr);
+    align-items: start;
+  }
+}
