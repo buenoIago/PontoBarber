@@ -51,10 +51,11 @@ public static class DependencyInjection
         // Único registro de Identity. A configuração de senha, bloqueio,
         // e-mail único e cookie vive em AddIdentityPontoBarber (ADR-005/TDD §11.1),
         // com os stores no ContextoPontoBarber — o mesmo contexto do domínio.
-        services.AddIdentityPontoBarber();
+        services.AddIdentityPontoBarber(configuration);
         services.AddScoped<IIdentidade, AdaptadorIdentidade>();
         services.AddScoped<ICodigoOtpRepositorio, RepositorioCodigoOtpEmOrm>();
         services.AddSingleton<IOtpHmacProvider, OtpHmacProvider>();
+        services.AddSingleton<ISmtpClientFactory, MailKitSmtpClientFactory>();
         // A decisão é tomada na resolução: WebApplicationFactory aplica
         // ConfigureAppConfiguration depois que este método é chamado.
         services.AddSingleton<IEnviadorEmail>(provedor =>
@@ -63,7 +64,9 @@ public static class DependencyInjection
             return string.Equals(
                 configuracao["Email:Modo"], "Memoria", StringComparison.OrdinalIgnoreCase)
                 ? new EnviadorEmailMemoria()
-                : new EnviadorEmailSmtp(configuracao);
+                : new EnviadorEmailSmtp(
+                    ConfiguracaoEmailSmtp.Ler(configuracao),
+                    provedor.GetRequiredService<ISmtpClientFactory>());
         });
         services.AddScoped<IBarbeariaRepositorio, RepositorioBarbeariaEmOrm>();
         services.AddScoped<IProfissionalRepositorio, RepositorioProfissionalEmOrm>();

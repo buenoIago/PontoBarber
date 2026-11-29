@@ -1,39 +1,38 @@
-using MailKit;
-using MailKit.Net.Smtp;
-using MailKit.Security;
-using Microsoft.Extensions.Configuration;
 using MimeKit;
 using PontoBarber.Aplicacao.Modulos.Auth;
 
 namespace PontoBarber.Infra.Modulos.Auth;
 
 /// <summary>
-/// Envio por SMTP. No desenvolvimento aponta para o Mailpit local
-/// (localhost:1025). Nenhum provedor de produção é escolhido nesta etapa.
+/// Envio por SMTP com autenticação e TLS/STARTTLS configuráveis.
+/// Nenhuma credencial, código OTP ou conteúdo de e-mail é registrado em log.
 /// </summary>
-public sealed class EnviadorEmailSmtp(IConfiguration configuracao) : IEnviadorEmail
+public sealed class EnviadorEmailSmtp(
+    ConfiguracaoEmailSmtp configuracao,
+    ISmtpClientFactory fabricaClientes) : IEnviadorEmail
 {
-    public Task EnviarAsync(
+    public async Task EnviarAsync(
         string destinatario, string assunto, string corpo, CancellationToken cancellationToken)
     {
-        var host = configuracao["Email:Smtp:Host"];
-        if (string.IsNullOrWhiteSpace(host))
+        if (string.IsNullOrWhiteSpace(configuracao.Host))
             throw new InvalidOperationException(
-                "Envio de e-mail não configurado (Email:Smtp:Host). Defina o provedor conforme ABT-018.");
-
-        var porta = int.TryParse(configuracao["Email:Smtp:Port"], out var valor) ? valor : 1025;
-        var remetente = configuracao["Email:From"] ?? "nao-responder@pontobarber.local";
+                "Envio de e-mail não configurado (Email__Smtp__Host). Defina o provedor conforme ABT-018.");
 
         var mensagem = new MimeMessage();
-        mensagem.From.Add(MailboxAddress.Parse(remetente));
+        mensagem.From.Add(MailboxAddress.Parse(configuracao.Remetente));
         mensagem.To.Add(MailboxAddress.Parse(destinatario));
         mensagem.Subject = assunto;
         mensagem.Body = new TextPart("plain") { Text = corpo };
 
-        using var cliente = new SmtpClient();
-        cliente.Connect(host, porta, SecureSocketOptions.None, cancellationToken);
-        cliente.Send(new SendRequest(mensagem), cancellationToken);
-        cliente.Disconnect(true, cancellationToken);
-        return Task.CompletedTask;
+        await using var cliente = fabricaClientes.Criar();
+        await cliente.ConnectAsync(
+            configuracao.Host, configuracao.Porta, configuracao.Seguranca, cancellationToken);
+
+        if (configuracao.Autenticar)
+            await cliente.AuthenticateAsync(
+                configuracao.Usuario, configuracao.Senha, cancellationToken);
+
+        await cliente.SendAsync(mensagem, cancellationToken);
+        await cliente.DisconnectAsync(cancellationToken);
     }
 }

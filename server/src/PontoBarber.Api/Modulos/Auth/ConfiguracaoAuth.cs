@@ -1,7 +1,9 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.FileProviders;
 using PontoBarber.Aplicacao.Auth;
+using PontoBarber.Infra.Compartilhado.Identity;
 
 namespace PontoBarber.Api.Modulos.Auth;
 
@@ -26,7 +28,9 @@ public static class ConfiguracaoAuth
     public const string PolíticaTenantMember = "TenantMember";
     public const string PolíticaTenantOwner = "TenantOwner";
 
-    public static IServiceCollection AdicionarAuthApi(this IServiceCollection services)
+    public static IServiceCollection AdicionarAuthApi(
+        this IServiceCollection services,
+        IConfiguration? configuracao = null)
     {
         services.AddAntiforgery(opcoes =>
         {
@@ -35,7 +39,7 @@ public static class ConfiguracaoAuth
             // publicado separadamente em CookieRequestToken pelo middleware.
             opcoes.Cookie.HttpOnly = true;
             opcoes.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-            opcoes.Cookie.SameSite = SameSiteMode.Lax;
+            opcoes.Cookie.SameSite = ConfiguracaoCookieSameSite.Obter(configuracao);
             opcoes.Cookie.Path = "/";
             opcoes.HeaderName = HeaderCsrf;
         });

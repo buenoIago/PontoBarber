@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.Extensions.Configuration;
 using PontoBarber.Api.Compartilhado.Erros;
 using PontoBarber.Aplicacao.Compartilhado;
+using PontoBarber.Infra.Compartilhado.Identity;
 
 namespace PontoBarber.Api.Modulos.Auth;
 
@@ -22,7 +24,8 @@ namespace PontoBarber.Api.Modulos.Auth;
 /// </summary>
 public sealed class AntiforgeryMiddleware(
     RequestDelegate proximo,
-    IAntiforgery antiforgery)
+    IAntiforgery antiforgery,
+    IConfiguration configuracao)
 {
     public async Task InvokeAsync(HttpContext contexto)
     {
@@ -52,7 +55,7 @@ public sealed class AntiforgeryMiddleware(
             {
                 HttpOnly = false,
                 Secure = true,
-                SameSite = SameSiteMode.Lax,
+                SameSite = ConfiguracaoCookieSameSite.Obter(configuracao),
                 Path = "/"
             });
 

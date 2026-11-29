@@ -1,6 +1,7 @@
 using System.Net;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
 
 namespace PontoBarber.Testes.Integracao;
 
@@ -34,6 +35,16 @@ public sealed class TestesHospedagemSpa : IDisposable
                 // ADR-033: a SPA é servida somente fora de Development.
                 builder.UseEnvironment("Production");
                 builder.UseWebRoot(_webRoot);
+                // Configuração fictícia para satisfazer a validação de Production.
+                builder.ConfigureAppConfiguration((_, configuracao) =>
+                    configuracao.AddInMemoryCollection(new Dictionary<string, string?>
+                    {
+                        ["Seguranca:OtpHmacChave"] = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+                        ["Email:Smtp:Host"] = "smtp.teste.invalid",
+                        ["Email:Smtp:Port"] = "587",
+                        ["Email:Smtp:Security"] = "StartTls",
+                        ["Email:From"] = "remetente@teste.invalid",
+                    }));
             })
             .CreateClient();
 

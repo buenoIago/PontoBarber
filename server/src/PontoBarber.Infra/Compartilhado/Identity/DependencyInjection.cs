@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -18,7 +19,9 @@ public static class DependencyInjection
 {
     public const string NomeCookie = "__Host-pb.auth";
 
-    public static IServiceCollection AddIdentityPontoBarber(this IServiceCollection services)
+    public static IServiceCollection AddIdentityPontoBarber(
+        this IServiceCollection services,
+        IConfiguration? configuracao = null)
     {
         services.AddIdentity<Usuario, IdentityRole>(opcoes =>
             {
@@ -53,7 +56,7 @@ public static class DependencyInjection
             opcoes.Cookie.Name = NomeCookie;
             opcoes.Cookie.HttpOnly = true;
             opcoes.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-            opcoes.Cookie.SameSite = SameSiteMode.Lax;
+            opcoes.Cookie.SameSite = ConfiguracaoCookieSameSite.Obter(configuracao);
             opcoes.Cookie.Path = "/";
             // Valor de reserva quando o ticket não traz ExpiresUtc. Em condição normal o
             // evento ConfiguracaoSessaoCookie define 60 dias para cliente e 30 para

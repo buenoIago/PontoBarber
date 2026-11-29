@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.Extensions.Hosting;
 using PontoBarber.Api.Compartilhado.Health;
 using PontoBarber.Api.Compartilhado.Http;
 using PontoBarber.Api.Compartilhado.Logging;
@@ -20,6 +22,7 @@ using PontoBarber.Aplicacao.Modulos.Notificacoes;
 using PontoBarber.Aplicacao.Modulos.Profissionais;
 using PontoBarber.Aplicacao.Modulos.Servicos;
 using PontoBarber.Infra;
+using PontoBarber.Infra.Modulos.Auth;
 using PontoBarber.Infra.Modulos.Jobs;
 using Serilog;
 using Serilog.Events;
@@ -61,12 +64,30 @@ if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ConnectionStri
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Render termina o TLS e repassa o protocolo original em headers; o padrão local
+// permanece sem confiar nesses headers.
+var confiarHeadersProxy = builder.Configuration.GetValue("Hospedagem:ConfiarHeadersProxy", false);
+
+if (confiarHeadersProxy)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(opcoes =>
+    {
+        // Render termina o TLS e envia X-Forwarded-Proto. Não precisamos do IP do
+        // cliente (X-Forwarded-For), que poderia ser falsificado se a API fosse
+        // exposta diretamente.
+        opcoes.ForwardedHeaders = ForwardedHeaders.XForwardedProto;
+        opcoes.KnownIPNetworks.Clear();
+        opcoes.KnownProxies.Clear();
+    });
+}
+
 builder.Services.AddControllers();
+builder.Services.AdicionarCorsApi(builder.Configuration, builder.Environment);
 builder.Services.AddOpenApi(opcoes =>
     opcoes.AddDocumentTransformer<OrdenarDocumentoSwaggerTransformer>());
 builder.Services.AddHttpContextAccessor();
 // AddIdentity (via AddInfrastructureServices) registra a autenticação e o cookie.
-builder.Services.AdicionarAuthApi();
+builder.Services.AdicionarAuthApi(builder.Configuration);
 builder.Services.AddScoped<IContextoTenant, ContextoTenantHttp>();
 builder.Services.AddScoped<IResolutorVinculoTenant, ResolutorVinculoTenantEmOrm>();
 builder.Services.AddScoped<ServicoConta>();
@@ -120,6 +141,10 @@ builder.Services.AddHealthChecks()
     .AddCheck<PersistenciaHealthCheck>("persistencia", tags: ["ready"]);
 
 var app = builder.Build();
+
+// Validação antes de app.Run(): a aplicação já está construída com a
+// configuração efetiva (inclusive a aplicada por WebApplicationFactory).
+ValidacaoConfiguracaoProducao.Validar(app.Configuration, app.Environment.IsProduction());
 
 string? arquivoIndex = null;
 
@@ -187,9 +212,13 @@ else
     }
 }
 
+if (confiarHeadersProxy)
+    app.UseForwardedHeaders();
+
 app.UseHttpsRedirection();
 app.UseSerilogRequestLogging();
 app.UseMiddleware<ProblemDetailsMiddleware>();
+app.UseCors(ConfiguracaoCors.NomePolitica);
 app.UseMiddleware<AntiforgeryMiddleware>();
 app.UseRouting();
 app.UseAuthentication();
