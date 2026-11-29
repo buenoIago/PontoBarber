@@ -1,6 +1,8 @@
 using MailKit.Security;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using MimeKit;
+using PontoBarber.Aplicacao.Modulos.Auth;
 using PontoBarber.Infra.Modulos.Auth;
 
 namespace PontoBarber.Testes.Integracao;
@@ -256,25 +258,122 @@ public sealed class TestesConfiguracaoSeguranca
         StringAssert.Contains(excecao.Message, "Email__Smtp__Port");
     }
 
+    [TestMethod]
+    public async Task Instrumentacao_Smtp_RegistraEtapasSemExporDadosSensiveis()
+    {
+        var configuracao = Configuracao(
+            ("Email:Smtp:Host", "smtp.teste.invalid"),
+            ("Email:Smtp:Port", "2525"),
+            ("Email:Smtp:User", "usuario-ficticio"),
+            ("Email:Smtp:Password", _senhaTeste),
+            ("Email:Smtp:Security", "StartTls"),
+            ("Email:From", "remetente@teste.invalid"));
+
+        var fabrica = new FabricaSmtpFalsa();
+        var instrumentacao = new InstrumentacaoFalsa();
+        var enviador = new EnviadorEmailSmtp(
+            ConfiguracaoEmailSmtp.Ler(configuracao), fabrica, instrumentacao);
+
+        await enviador.EnviarAsync(
+            "destino@teste.invalid", "Assunto", "corpo-ficticio", CancellationToken.None);
+
+        CollectionAssert.Contains(instrumentacao.Etapas, "smtp.conexao.inicio:ok");
+        CollectionAssert.Contains(instrumentacao.Etapas, "smtp.autenticacao:ok");
+        CollectionAssert.Contains(instrumentacao.Etapas, "smtp.envio:ok");
+        CollectionAssert.Contains(instrumentacao.Etapas, "smtp.desconexao:ok");
+        Assert.IsFalse(instrumentacao.Etapas.Any(etapa =>
+            etapa.Contains(_senhaTeste, StringComparison.Ordinal) ||
+            etapa.Contains("destino@teste.invalid", StringComparison.Ordinal) ||
+            etapa.Contains("corpo-ficticio", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    public async Task Instrumentacao_Smtp_Falha_RegistraEtapaEExcecaoOriginal()
+    {
+        var configuracao = Configuracao(
+            ("Email:Smtp:Host", "smtp.teste.invalid"),
+            ("Email:Smtp:Port", "2525"),
+            ("Email:Smtp:Security", "StartTls"),
+            ("Email:From", "remetente@teste.invalid"));
+
+        var falha = new InvalidOperationException("falha-ficticia");
+        var fabrica = new FabricaSmtpFalsa { Falha = falha };
+        var instrumentacao = new InstrumentacaoFalsa();
+        var enviador = new EnviadorEmailSmtp(
+            ConfiguracaoEmailSmtp.Ler(configuracao), fabrica, instrumentacao);
+
+        await Assert.ThrowsExactlyAsync<InvalidOperationException>(() =>
+            enviador.EnviarAsync("destino@teste.invalid", "Assunto", "corpo", CancellationToken.None));
+
+        Assert.AreEqual(1, instrumentacao.Falhas.Count);
+        Assert.AreEqual("smtp.conexao.inicio", instrumentacao.Falhas[0].Etapa);
+        Assert.AreSame(falha, instrumentacao.Falhas[0].Excecao);
+    }
+
+    [TestMethod]
+    public void OtpInstrumentacao_MensagemDeLog_NaoContemExcecaoOuSegredo()
+    {
+        var logger = new LoggerFalso();
+        var instrumentacao = new OtpInstrumentacao(logger);
+
+        instrumentacao.Falha("smtp.envio", new InvalidOperationException(_senhaTeste));
+
+        Assert.AreEqual(1, logger.Mensagens.Count);
+        StringAssert.Contains(logger.Mensagens[0], "smtp.envio");
+        Assert.IsFalse(logger.Mensagens[0].Contains(_senhaTeste, StringComparison.Ordinal));
+    }
+
     private static IConfiguration Configuracao(params (string Chave, string Valor)[] pares) =>
         new ConfigurationBuilder()
             .AddInMemoryCollection(pares.Select(par =>
                 new KeyValuePair<string, string?>(par.Chave, par.Valor)))
             .Build();
 
+    private sealed class InstrumentacaoFalsa : IOtpInstrumentacao
+    {
+        public List<string> Etapas { get; } = [];
+
+        public List<(string Etapa, Exception Excecao)> Falhas { get; } = [];
+
+        public void Etapa(string etapa, string resultado) => Etapas.Add($"{etapa}:{resultado}");
+
+        public void Falha(string etapa, Exception excecao) => Falhas.Add((etapa, excecao));
+    }
+
+    private sealed class LoggerFalso : ILogger<OtpInstrumentacao>
+    {
+        public List<string> Mensagens { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter) =>
+            Mensagens.Add(formatter(state, exception));
+    }
+
     private sealed class FabricaSmtpFalsa : ISmtpClientFactory
     {
+        public Exception? Falha { get; set; }
+
         public ClienteSmtpFalsa Ultimo { get; private set; } = new();
 
         public ISmtpClient Criar()
         {
-            Ultimo = new ClienteSmtpFalsa();
+            Ultimo = new ClienteSmtpFalsa { Falha = Falha };
             return Ultimo;
         }
     }
 
     private sealed class ClienteSmtpFalsa : ISmtpClient
     {
+        public Exception? Falha { get; set; }
+
         public string Host { get; private set; } = string.Empty;
         public int Porta { get; private set; }
         public SecureSocketOptions Seguranca { get; private set; }
@@ -286,6 +385,9 @@ public sealed class TestesConfiguracaoSeguranca
 
         public Task ConnectAsync(string host, int porta, SecureSocketOptions seguranca, CancellationToken cancellationToken)
         {
+            if (Falha is not null)
+                throw Falha;
+
             Host = host;
             Porta = porta;
             Seguranca = seguranca;

@@ -9,8 +9,12 @@ namespace PontoBarber.Infra.Modulos.Auth;
 /// </summary>
 public sealed class EnviadorEmailSmtp(
     ConfiguracaoEmailSmtp configuracao,
-    ISmtpClientFactory fabricaClientes) : IEnviadorEmail
+    ISmtpClientFactory fabricaClientes,
+    IOtpInstrumentacao? instrumentacao = null) : IEnviadorEmail
 {
+    private readonly IOtpInstrumentacao _instrumentacao =
+        instrumentacao ?? OtpInstrumentacaoNulo.Instancia;
+
     public async Task EnviarAsync(
         string destinatario, string assunto, string corpo, CancellationToken cancellationToken)
     {
@@ -24,15 +28,35 @@ public sealed class EnviadorEmailSmtp(
         mensagem.Subject = assunto;
         mensagem.Body = new TextPart("plain") { Text = corpo };
 
-        await using var cliente = fabricaClientes.Criar();
-        await cliente.ConnectAsync(
-            configuracao.Host, configuracao.Porta, configuracao.Seguranca, cancellationToken);
+        var etapa = "smtp.conexao.inicio";
+        try
+        {
+            _instrumentacao.Etapa(etapa, "ok");
+            await using var cliente = fabricaClientes.Criar();
+            await cliente.ConnectAsync(
+                configuracao.Host, configuracao.Porta, configuracao.Seguranca, cancellationToken);
+            _instrumentacao.Etapa("smtp.conexao.ok", "ok");
 
-        if (configuracao.Autenticar)
-            await cliente.AuthenticateAsync(
-                configuracao.Usuario, configuracao.Senha, cancellationToken);
+            if (configuracao.Autenticar)
+            {
+                etapa = "smtp.autenticacao";
+                await cliente.AuthenticateAsync(
+                    configuracao.Usuario, configuracao.Senha, cancellationToken);
+                _instrumentacao.Etapa(etapa, "ok");
+            }
 
-        await cliente.SendAsync(mensagem, cancellationToken);
-        await cliente.DisconnectAsync(cancellationToken);
+            etapa = "smtp.envio";
+            await cliente.SendAsync(mensagem, cancellationToken);
+            _instrumentacao.Etapa(etapa, "ok");
+
+            etapa = "smtp.desconexao";
+            await cliente.DisconnectAsync(cancellationToken);
+            _instrumentacao.Etapa(etapa, "ok");
+        }
+        catch (Exception excecao)
+        {
+            _instrumentacao.Falha(etapa, excecao);
+            throw;
+        }
     }
 }

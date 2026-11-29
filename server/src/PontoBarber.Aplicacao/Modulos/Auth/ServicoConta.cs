@@ -14,13 +14,15 @@ public sealed class ServicoConta(
     IIdentidade identidade,
     ICodigoOtpRepositorio codigosOtp,
     IEnviadorEmail enviadorEmail,
-    IOtpHmacProvider hmacProvider) : IDisposable
+    IOtpHmacProvider hmacProvider,
+    IOtpInstrumentacao? instrumentacao = null) : IDisposable
 {
     public const string TipoCliente = "Customer";
     public const string TipoBarbeiro = "Professional";
 
     private const string _assuntoOtp = "Seu código de acesso PontoBarber";
     private readonly HMACSHA256 _hmac = new(hmacProvider.Chave);
+    private readonly IOtpInstrumentacao _instrumentacao = instrumentacao ?? OtpInstrumentacaoNulo.Instancia;
 
     public Task<string> CadastrarClienteAsync(
         RegistroClienteRequest request, CancellationToken cancellationToken) =>
@@ -62,33 +64,71 @@ public sealed class ServicoConta(
     public async Task SolicitarOtpAsync(
         SolicitarOtpRequest request, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(request.Email) || !request.Email.Contains('@')) return;
-
-        var email = request.Email.Trim();
-        var conta = await identidade.ObterContaPorEmailAsync(email, cancellationToken);
-        if (conta is null || conta.Tipo != TipoCliente) return;
-
-        var agora = DateTime.UtcNow;
-        var existente = await codigosOtp.ObterAsync(email, cancellationToken);
-        if (existente is not null && !existente.Expirou(agora))
+        var etapa = "entrada";
+        try
         {
-            if (!existente.RespeitaIntervalo(agora) || !existente.PodeReenviar(agora)) return;
+            _instrumentacao.Etapa(etapa, "ok");
+            if (string.IsNullOrWhiteSpace(request.Email) || !request.Email.Contains('@'))
+                return;
+
+            var email = request.Email.Trim();
+
+            etapa = "conta.consulta";
+            var conta = await identidade.ObterContaPorEmailAsync(email, cancellationToken);
+            if (conta is null)
+            {
+                _instrumentacao.Etapa(etapa, "conta_ausente");
+                return;
+            }
+            if (conta.Tipo != TipoCliente)
+            {
+                _instrumentacao.Etapa(etapa, "perfil_nao_cliente");
+                return;
+            }
+            _instrumentacao.Etapa(etapa, "ok");
+
+            var agora = DateTime.UtcNow;
+
+            etapa = "otp.existente.consulta";
+            var existente = await codigosOtp.ObterAsync(email, cancellationToken);
+            _instrumentacao.Etapa(etapa, existente is null ? "ausente" : "presente");
+            if (existente is not null && !existente.Expirou(agora))
+            {
+                if (!existente.RespeitaIntervalo(agora) || !existente.PodeReenviar(agora))
+                {
+                    _instrumentacao.Etapa("otp.limite", "bloqueado");
+                    return;
+                }
+            }
+
+            etapa = "otp.geracao";
+            var codigo = RandomNumberGenerator.GetInt32(0, 1_000_000)
+                .ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
+            var salt = RandomNumberGenerator.GetBytes(32);
+            var hash = _hmac.ComputeHash(Encoding.UTF8.GetBytes(codigo + Convert.ToBase64String(salt)));
+            _instrumentacao.Etapa(etapa, "ok");
+
+            etapa = "otp.persistencia";
+            var novo = CodigoOtp.Criar(
+                email, Convert.ToBase64String(salt), Convert.ToHexString(hash), agora);
+            await codigosOtp.SalvarAsync(novo, cancellationToken);
+            _instrumentacao.Etapa(etapa, "ok");
+
+            etapa = "otp.envio";
+            await enviadorEmail.EnviarAsync(
+                email,
+                _assuntoOtp,
+                $"Seu código de acesso é {codigo}. Ele expira em {CodigoOtp.ValidadeMinutos} minutos.",
+                cancellationToken);
+
+            etapa = "conclusao";
+            _instrumentacao.Etapa(etapa, "ok");
         }
-
-        var codigo = RandomNumberGenerator.GetInt32(0, 1_000_000)
-            .ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
-        var salt = RandomNumberGenerator.GetBytes(32);
-        var hash = _hmac.ComputeHash(Encoding.UTF8.GetBytes(codigo + Convert.ToBase64String(salt)));
-
-        var novo = CodigoOtp.Criar(
-            email, Convert.ToBase64String(salt), Convert.ToHexString(hash), agora);
-        await codigosOtp.SalvarAsync(novo, cancellationToken);
-
-        await enviadorEmail.EnviarAsync(
-            email,
-            _assuntoOtp,
-            $"Seu código de acesso é {codigo}. Ele expira em {CodigoOtp.ValidadeMinutos} minutos.",
-            cancellationToken);
+        catch (Exception excecao)
+        {
+            _instrumentacao.Falha(etapa, excecao);
+            throw;
+        }
     }
 
     public async Task VerificarOtpAsync(

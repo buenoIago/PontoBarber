@@ -56,6 +56,7 @@ public static class DependencyInjection
         services.AddScoped<ICodigoOtpRepositorio, RepositorioCodigoOtpEmOrm>();
         services.AddSingleton<IOtpHmacProvider, OtpHmacProvider>();
         services.AddSingleton<ISmtpClientFactory, MailKitSmtpClientFactory>();
+        services.AddSingleton<IOtpInstrumentacao, OtpInstrumentacao>();
         // A decisão é tomada na resolução: WebApplicationFactory aplica
         // ConfigureAppConfiguration depois que este método é chamado.
         services.AddSingleton<IEnviadorEmail>(provedor =>
@@ -66,7 +67,8 @@ public static class DependencyInjection
                 ? new EnviadorEmailMemoria()
                 : new EnviadorEmailSmtp(
                     ConfiguracaoEmailSmtp.Ler(configuracao),
-                    provedor.GetRequiredService<ISmtpClientFactory>());
+                    provedor.GetRequiredService<ISmtpClientFactory>(),
+                    provedor.GetRequiredService<IOtpInstrumentacao>());
         });
         services.AddScoped<IBarbeariaRepositorio, RepositorioBarbeariaEmOrm>();
         services.AddScoped<IProfissionalRepositorio, RepositorioProfissionalEmOrm>();
