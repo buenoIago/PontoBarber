@@ -1,4 +1,4 @@
-<section class="mx-auto" style="max-width: 52rem">
+<section class="pb-internas mx-auto">
   <h1 class="h3">Profissionais</h1>
 
   @if (erro()) {
@@ -7,11 +7,12 @@
 
   @if (!barbeariaId()) {
     <app-empty-state
+      class="pb-vazio"
       titulo="Nenhuma barbearia selecionada"
       descricao="Crie uma barbearia ou entre em uma existente para gerenciar profissionais."
     />
   } @else {
-    <div class="d-flex justify-content-end mb-2">
+    <div class="d-flex justify-content-end">
       <app-button variante="outline" tamanho="sm" (click)="recarregar()">
         Atualizar lista
       </app-button>
@@ -19,11 +20,12 @@
 
     @if (profissionais().length === 0) {
       <app-empty-state
+        class="pb-vazio"
         titulo="Nenhum profissional vinculado"
         descricao="Compartilhe o código de convite para trazer profissionais à barbearia."
       />
     } @else {
-      <app-table legenda="Profissionais vinculados à barbearia">
+      <app-table class="pb-tabela" legenda="Profissionais vinculados à barbearia">
         <thead>
           <tr>
             <th scope="col">Nome</th>
@@ -41,7 +43,7 @@
               <td>
                 @if (editandoId() === profissional.id) {
                   <form
-                    class="d-flex gap-2 align-items-end"
+                    class="d-flex flex-wrap gap-2 align-items-end"
                     (submit)="salvarEdicao(profissional.id); $event.preventDefault()"
                   >
                     <app-form-field
@@ -74,7 +76,7 @@
                     </app-button>
                   </form>
                 } @else {
-                  <div class="d-flex gap-2">
+                  <div class="pb-acoes d-flex flex-wrap gap-2">
                     <app-button
                       variante="outline"
                       tamanho="sm"

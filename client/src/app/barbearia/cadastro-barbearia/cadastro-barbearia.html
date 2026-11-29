@@ -1,95 +1,150 @@
-<section class="mx-auto" style="max-width: 36rem">
-  <h1 class="h3">Criar barbearia</h1>
+<section class="pb-internas mx-auto">
+  <header class="pb-pagina-cabecalho">
+    <h1 class="h3 mb-1">Criar barbearia</h1>
+    <p class="text-body-secondary mb-0">Cadastre a unidade e compartilhe o código de convite.</p>
+  </header>
 
   @if (erro()) {
-    <div class="alert alert-danger" role="alert">{{ erro() }}</div>
+    <div class="alert alert-danger mt-4 mb-0" role="alert">{{ erro() }}</div>
   }
 
   @if (barbearia(); as barbearia) {
-    <div class="alert alert-success" role="status">
-      <h2 class="h5">Barbearia criada</h2>
-      <p>
-        Código de convite: <strong>{{ barbearia.codigoConvite }}</strong>
-      </p>
-    </div>
-
-    <app-button (click)="criada.emit(barbearia)">Gerenciar profissionais</app-button>
-  } @else {
-    <form (submit)="enviar(); $event.preventDefault()">
-      <app-form-field id="barbearia-nome" rotulo="Nome" [obrigatorio]="true">
-        <input
-          id="barbearia-nome"
-          class="form-control"
-          [value]="nome()"
-          (input)="nome.set($any($event.target).value)"
-          required
-        />
-      </app-form-field>
-
-      <app-form-field id="barbearia-telefone" rotulo="Telefone comercial" [obrigatorio]="true">
-        <input
-          id="barbearia-telefone"
-          type="tel"
-          class="form-control"
-          [value]="telefoneComercial()"
-          (input)="telefoneComercial.set($any($event.target).value)"
-          required
-        />
-      </app-form-field>
-
-      <app-form-field id="barbearia-email" rotulo="E-mail comercial" [obrigatorio]="true">
-        <input
-          id="barbearia-email"
-          type="email"
-          class="form-control"
-          [value]="emailComercial()"
-          (input)="emailComercial.set($any($event.target).value)"
-          required
-        />
-      </app-form-field>
-
-      <app-form-field id="barbearia-cidade" rotulo="Cidade" [obrigatorio]="true">
-        <input
-          id="barbearia-cidade"
-          class="form-control"
-          [value]="cidade()"
-          (input)="cidade.set($any($event.target).value)"
-          required
-        />
-      </app-form-field>
-
-      <app-form-field id="barbearia-endereco" rotulo="Endereço" [obrigatorio]="true">
-        <input
-          id="barbearia-endereco"
-          class="form-control"
-          [value]="endereco()"
-          (input)="endereco.set($any($event.target).value)"
-          required
-        />
-      </app-form-field>
-
-      <app-form-field id="barbearia-instagram" rotulo="Instagram">
-        <input
-          id="barbearia-instagram"
-          class="form-control"
-          [value]="instagram()"
-          (input)="instagram.set($any($event.target).value)"
-        />
-      </app-form-field>
-
-      <app-form-field id="barbearia-fuso" rotulo="Fuso horário (IANA)" [obrigatorio]="true">
-        <input
-          id="barbearia-fuso"
-          class="form-control"
-          [value]="fusoHorarioId()"
-          (input)="fusoHorarioId.set($any($event.target).value)"
-          required
-        />
-      </app-form-field>
-
-      <div class="d-grid">
-        <app-button tipo="submit" [desabilitado]="carregando()">Criar barbearia</app-button>
+    <section class="pb-painel mt-4" aria-labelledby="pb-criada-titulo">
+      <div class="pb-painel-cabecalho">
+        <span class="pb-painel-icone" aria-hidden="true"><i class="bi bi-check-circle"></i></span>
+        <div>
+          <h2 id="pb-criada-titulo" class="h5 mb-0">Barbearia criada</h2>
+        </div>
       </div>
-    </form>
+
+      <div class="d-flex align-items-center gap-3 p-3 mt-4 border rounded bg-body-tertiary">
+        <span class="pb-painel-icone" aria-hidden="true"><i class="bi bi-key"></i></span>
+        <strong class="fs-5">{{ barbearia.codigoConvite }}</strong>
+      </div>
+
+      <div class="pb-acoes pb-acoes-bloco d-grid mt-4">
+        <app-button (click)="criada.emit(barbearia)">Gerenciar profissionais</app-button>
+      </div>
+    </section>
+  } @else {
+    <section class="pb-painel mt-4" aria-labelledby="pb-barbearia-form-titulo">
+      <div class="pb-painel-cabecalho">
+        <span class="pb-painel-icone" aria-hidden="true"><i class="bi bi-shop"></i></span>
+        <div>
+          <h2 id="pb-barbearia-form-titulo" class="h5 mb-0">Dados da barbearia</h2>
+          <p class="text-body-secondary small mb-0">Campos marcados com * são obrigatórios.</p>
+        </div>
+      </div>
+
+      <form (submit)="enviar(); $event.preventDefault()">
+        <div class="mb-4">
+          <h3 class="h6 text-body-secondary text-uppercase mb-3">Identificação</h3>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <app-form-field id="barbearia-nome" rotulo="Nome" [obrigatorio]="true">
+                <input
+                  id="barbearia-nome"
+                  class="form-control"
+                  [value]="nome()"
+                  (input)="nome.set($any($event.target).value)"
+                  required
+                />
+              </app-form-field>
+            </div>
+            <div class="col-md-6">
+              <app-form-field
+                id="barbearia-telefone"
+                rotulo="Telefone comercial"
+                [obrigatorio]="true"
+              >
+                <input
+                  id="barbearia-telefone"
+                  type="tel"
+                  class="form-control"
+                  [value]="telefoneComercial()"
+                  (input)="telefoneComercial.set($any($event.target).value)"
+                  required
+                />
+              </app-form-field>
+            </div>
+            <div class="col-md-6">
+              <app-form-field id="barbearia-email" rotulo="E-mail comercial" [obrigatorio]="true">
+                <input
+                  id="barbearia-email"
+                  type="email"
+                  class="form-control"
+                  [value]="emailComercial()"
+                  (input)="emailComercial.set($any($event.target).value)"
+                  required
+                />
+              </app-form-field>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <h3 class="h6 text-body-secondary text-uppercase mb-3">Localização</h3>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <app-form-field id="barbearia-cidade" rotulo="Cidade" [obrigatorio]="true">
+                <input
+                  id="barbearia-cidade"
+                  class="form-control"
+                  [value]="cidade()"
+                  (input)="cidade.set($any($event.target).value)"
+                  required
+                />
+              </app-form-field>
+            </div>
+            <div class="col-md-6">
+              <app-form-field id="barbearia-endereco" rotulo="Endereço" [obrigatorio]="true">
+                <input
+                  id="barbearia-endereco"
+                  class="form-control"
+                  [value]="endereco()"
+                  (input)="endereco.set($any($event.target).value)"
+                  required
+                />
+              </app-form-field>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <h3 class="h6 text-body-secondary text-uppercase mb-3">Configuração</h3>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <app-form-field id="barbearia-instagram" rotulo="Instagram">
+                <input
+                  id="barbearia-instagram"
+                  class="form-control"
+                  [value]="instagram()"
+                  (input)="instagram.set($any($event.target).value)"
+                />
+              </app-form-field>
+            </div>
+            <div class="col-md-6">
+              <app-form-field id="barbearia-fuso" rotulo="Fuso horário (IANA)" [obrigatorio]="true">
+                <input
+                  id="barbearia-fuso"
+                  class="form-control"
+                  [value]="fusoHorarioId()"
+                  (input)="fusoHorarioId.set($any($event.target).value)"
+                  required
+                />
+              </app-form-field>
+            </div>
+          </div>
+        </div>
+
+        <div class="pb-acoes pb-acoes-bloco d-grid mt-4">
+          <app-button tipo="submit" [desabilitado]="carregando()">Criar barbearia</app-button>
+        </div>
+
+        @if (carregando()) {
+          <p class="form-text mt-3" role="status">Criando barbearia...</p>
+        }
+      </form>
+    </section>
   }
 </section>

@@ -1,36 +1,65 @@
-<section class="mx-auto" style="max-width: 32rem">
-  <h1 class="h3">Entrar em uma barbearia</h1>
+<section class="pb-internas mx-auto">
+  <header class="pb-pagina-cabecalho">
+    <h1 class="h3 mb-1">Entrar em uma barbearia</h1>
+    <p class="text-body-secondary mb-0">Informe o código compartilhado pelo proprietário.</p>
+  </header>
 
   @if (erro()) {
-    <div class="alert alert-danger" role="alert">{{ erro() }}</div>
+    <div class="alert alert-danger mt-4 mb-0" role="alert">{{ erro() }}</div>
   }
 
   @if (vinculo(); as vinculo) {
-    <div class="alert alert-success" role="status">
-      Você entrou na barbearia com o cargo {{ vinculo.cargo }}.
-    </div>
-
-    <app-button (click)="entrou.emit(vinculo)">Ver profissionais</app-button>
-  } @else {
-    <form (submit)="entrar(); $event.preventDefault()">
-      <app-form-field
-        id="convite-codigo"
-        rotulo="Código de convite"
-        dica="Informe o código compartilhado pelo proprietário."
-        [obrigatorio]="true"
-      >
-        <input
-          id="convite-codigo"
-          class="form-control"
-          [value]="codigoConvite()"
-          (input)="codigoConvite.set($any($event.target).value)"
-          required
-        />
-      </app-form-field>
-
-      <div class="d-grid">
-        <app-button tipo="submit" [desabilitado]="carregando()">Entrar na barbearia</app-button>
+    <section class="pb-painel mt-4" aria-labelledby="pb-vinculo-titulo">
+      <div class="pb-painel-cabecalho">
+        <span class="pb-painel-icone" aria-hidden="true"><i class="bi bi-check-circle"></i></span>
+        <div>
+          <h2 id="pb-vinculo-titulo" class="h5 mb-0">Vínculo ativado</h2>
+        </div>
       </div>
-    </form>
+
+      <p class="mb-0">
+        Você entrou na barbearia com o cargo <strong>{{ vinculo.cargo }}</strong>.
+      </p>
+
+      <div class="pb-acoes pb-acoes-bloco d-grid mt-4">
+        <app-button (click)="entrou.emit(vinculo)">Ver profissionais</app-button>
+      </div>
+    </section>
+  } @else {
+    <section class="pb-painel mt-4" aria-labelledby="pb-convite-titulo">
+      <div class="pb-painel-cabecalho">
+        <span class="pb-painel-icone" aria-hidden="true">
+          <i class="bi bi-box-arrow-in-right"></i>
+        </span>
+        <div>
+          <h2 id="pb-convite-titulo" class="h5 mb-0">Código de convite</h2>
+        </div>
+      </div>
+
+      <form (submit)="entrar(); $event.preventDefault()">
+        <app-form-field
+          id="convite-codigo"
+          rotulo="Código de convite"
+          dica="Informe o código compartilhado pelo proprietário."
+          [obrigatorio]="true"
+        >
+          <input
+            id="convite-codigo"
+            class="form-control"
+            [value]="codigoConvite()"
+            (input)="codigoConvite.set($any($event.target).value)"
+            required
+          />
+        </app-form-field>
+
+        <div class="pb-acoes pb-acoes-bloco d-grid mt-4">
+          <app-button tipo="submit" [desabilitado]="carregando()">Entrar na barbearia</app-button>
+        </div>
+
+        @if (carregando()) {
+          <p class="form-text mt-3" role="status">Entrando na barbearia...</p>
+        }
+      </form>
+    </section>
   }
 </section>

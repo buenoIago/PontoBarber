@@ -1,55 +1,76 @@
-<section class="mx-auto" style="max-width: 44rem">
-  <div class="d-flex align-items-center justify-content-between">
-    <h1 class="h3">Notificações</h1>
+<section class="pb-internas mx-auto">
+  <header class="pb-pagina-cabecalho pb-pagina-cabecalho--acao">
+    <div>
+      <h1 class="h3 mb-1">Notificações</h1>
+      <p class="text-body-secondary mb-0">Acompanhe as movimentações dos seus agendamentos.</p>
+    </div>
     @if (naoLidas() > 0) {
-      <span class="badge text-bg-danger" aria-label="Notificações não lidas"
-        >{{ naoLidas() }} não lidas</span
-      >
+      <span class="pb-badge" aria-label="Notificações não lidas">{{ naoLidas() }} não lidas</span>
     }
-  </div>
+  </header>
 
   @if (erro()) {
-    <div class="alert alert-danger" role="alert">{{ erro() }}</div>
+    <div class="alert alert-danger mt-4 mb-0" role="alert">{{ erro() }}</div>
   }
 
   @if (naoLidas() > 0) {
-    <app-button
-      variante="outline"
-      tamanho="sm"
-      [desabilitado]="atualizando()"
-      (click)="marcarTodas()"
-    >
-      Marcar todas como lidas
-    </app-button>
+    <div class="pb-acoes mt-4">
+      <app-button variante="outline" [desabilitado]="atualizando()" (click)="marcarTodas()">
+        <i class="bi bi-check2-all me-2" aria-hidden="true"></i>Marcar todas como lidas
+      </app-button>
+    </div>
   }
 
   @if (carregando()) {
-    <p role="status" class="mt-3">Carregando notificações...</p>
+    <p class="text-body-secondary mt-4" role="status">
+      <i class="bi bi-arrow-repeat me-2" aria-hidden="true"></i>Carregando notificações...
+    </p>
   } @else if (itens().length === 0) {
-    <app-empty-state
-      titulo="Nenhuma notificação"
-      descricao="Você será avisado aqui sobre movimentações dos seus agendamentos."
-    />
+    <div class="pb-vazio mt-4">
+      <app-empty-state
+        titulo="Nenhuma notificação"
+        descricao="Você será avisado aqui sobre movimentações dos seus agendamentos."
+      >
+        <i class="bi bi-bell fs-1 text-body-secondary" aria-hidden="true"></i>
+      </app-empty-state>
+    </div>
   } @else {
-    <ul class="list-group mt-3">
+    <ul class="pb-lista-notificacoes mt-4">
       @for (notificacao of itens(); track notificacao.id) {
-        <li
-          class="list-group-item d-flex justify-content-between align-items-start gap-3"
-          [class.list-group-item-light]="notificacao.lidoEmUtc"
-        >
-          <div>
-            <strong>{{ rotulo(notificacao.tipo) }}</strong>
-            <div>{{ notificacao.mensagem }}</div>
-            <small class="text-body-secondary">{{ formatar(notificacao.criadoEmUtc) }}</small>
+        <li class="pb-notificacao" [class.pb-notificacao--lida]="notificacao.lidoEmUtc">
+          <span class="pb-notificacao-icone" aria-hidden="true">
+            @if (notificacao.lidoEmUtc) {
+              <i class="bi bi-check-circle"></i>
+            } @else {
+              <i class="bi bi-circle-fill"></i>
+            }
+          </span>
+
+          <div class="pb-notificacao-corpo">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <strong>{{ rotulo(notificacao.tipo) }}</strong>
+              @if (!notificacao.lidoEmUtc) {
+                <span class="pb-pontinho" aria-label="Não lida"></span>
+              }
+            </div>
+            <p class="mb-1">{{ notificacao.mensagem }}</p>
+            <small class="text-body-secondary">
+              <i class="bi bi-clock me-1" aria-hidden="true"></i
+              >{{ formatar(notificacao.criadoEmUtc) }}
+            </small>
           </div>
+
           @if (!notificacao.lidoEmUtc) {
-            <app-button
-              tamanho="sm"
-              [desabilitado]="atualizando()"
-              (click)="marcarComoLida(notificacao.id)"
-            >
-              Marcar como lida
-            </app-button>
+            <div class="pb-notificacao-acao">
+              <app-button
+                variante="outline"
+                tamanho="sm"
+                [desabilitado]="atualizando()"
+                (click)="marcarComoLida(notificacao.id)"
+              >
+                <i class="bi bi-check2 me-2" aria-hidden="true"></i>Marcar como lida
+              </app-button>
+            </div>
           }
         </li>
       }

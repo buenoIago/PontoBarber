@@ -1,11 +1,14 @@
-<section class="mx-auto" style="max-width: 52rem">
-  <h1 class="h3">Clientes</h1>
+<section class="pb-internas mx-auto">
+  <header class="pb-pagina-cabecalho">
+    <h1 class="h3 mb-1">Clientes</h1>
+    <p class="text-body-secondary mb-0">Clientes com agendamentos nesta barbearia.</p>
+  </header>
 
   @if (erro()) {
-    <div class="alert alert-danger" role="alert">{{ erro() }}</div>
+    <div class="alert alert-danger mt-4 mb-0" role="alert">{{ erro() }}</div>
   }
 
-  <form class="row g-2 align-items-end mb-3" (submit)="pesquisar(); $event.preventDefault()">
+  <form class="row g-2 align-items-end mt-4" (submit)="pesquisar(); $event.preventDefault()">
     <div class="col-sm-8">
       <app-form-field id="clientes-busca" rotulo="Pesquisar por nome ou e-mail">
         <input
@@ -18,20 +21,21 @@
         />
       </app-form-field>
     </div>
-    <div class="col-sm-4">
+    <div class="col-sm-4 pb-acoes">
       <app-button tipo="submit" [desabilitado]="carregando()">Pesquisar</app-button>
     </div>
   </form>
 
   @if (carregando()) {
-    <p role="status">Carregando clientes...</p>
+    <p class="text-body-secondary mt-4" role="status">Carregando clientes...</p>
   } @else if (itens().length === 0) {
     <app-empty-state
+      class="pb-vazio d-block mt-4"
       titulo="Nenhum cliente encontrado"
       descricao="A relação é formada por clientes com agendamentos nesta barbearia."
     />
   } @else {
-    <app-table legenda="Clientes com agendamentos na barbearia">
+    <app-table class="pb-tabela mt-4" legenda="Clientes com agendamentos na barbearia">
       <thead>
         <tr>
           <th scope="col">Nome</th>
@@ -47,14 +51,16 @@
             <td>{{ cliente.email }}</td>
             <td>{{ cliente.telefone || '—' }}</td>
             <td>
-              <app-button tamanho="sm" (click)="ver(cliente.id)">Consultar</app-button>
+              <div class="pb-acoes">
+                <app-button tamanho="sm" (click)="ver(cliente.id)">Consultar</app-button>
+              </div>
             </td>
           </tr>
         }
       </tbody>
     </app-table>
 
-    <div class="d-flex align-items-center justify-content-between mt-3">
+    <div class="pb-acoes d-flex align-items-center justify-content-between mt-3">
       <app-button
         variante="outline"
         tamanho="sm"
@@ -63,7 +69,9 @@
       >
         Anterior
       </app-button>
-      <span>Página {{ pagina() }} · {{ total() }} cliente(s)</span>
+      <span class="text-body-secondary small"
+        >Página {{ pagina() }} · {{ total() }} cliente(s)</span
+      >
       <app-button
         variante="outline"
         tamanho="sm"
@@ -77,14 +85,23 @@
 
   @if (selecionado(); as cliente) {
     <h2 class="h5 mt-4">Dados do cliente</h2>
-    <div class="card">
-      <div class="card-body">
-        <p class="mb-1"><strong>Nome:</strong> {{ cliente.nomeCompleto }}</p>
-        <p class="mb-1"><strong>E-mail:</strong> {{ cliente.email }}</p>
-        <p class="mb-0"><strong>Telefone:</strong> {{ cliente.telefone || 'Não informado' }}</p>
-      </div>
+    <div class="pb-painel mt-3">
+      <dl class="pb-dados">
+        <div class="pb-dados-linha">
+          <dt>Nome</dt>
+          <dd>{{ cliente.nomeCompleto }}</dd>
+        </div>
+        <div class="pb-dados-linha">
+          <dt>E-mail</dt>
+          <dd>{{ cliente.email }}</dd>
+        </div>
+        <div class="pb-dados-linha">
+          <dt>Telefone</dt>
+          <dd>{{ cliente.telefone || 'Não informado' }}</dd>
+        </div>
+      </dl>
     </div>
-    <p class="text-body-secondary mt-2">
+    <p class="text-body-secondary mt-3">
       Estes dados são administrados pelo próprio cliente. Não há ações de cadastro, edição ou
       exclusão aqui.
     </p>
