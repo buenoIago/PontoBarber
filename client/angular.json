@@ -94,7 +94,8 @@
               "buildTarget": "ponto-barber-web:build:production"
             },
             "development": {
-              "buildTarget": "ponto-barber-web:build:development"
+              "buildTarget": "ponto-barber-web:build:development",
+              "proxyConfig": "proxy.conf.json"
             }
           },
           "defaultConfiguration": "development"
