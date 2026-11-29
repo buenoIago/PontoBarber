@@ -18,11 +18,33 @@ export class Dashboard implements OnInit {
   readonly resumo = this.servico.resumo;
   readonly carregando = this.servico.carregando;
   readonly erro = this.servico.erro;
+  readonly barbearia = this.barbearias.barbearia;
   readonly fuso = computed(() => this.barbearias.barbearia()?.fusoHorarioId);
+
+  saudacao(): string {
+    const hora = new Date().getHours();
+    if (hora < 12) return 'Bom dia';
+    if (hora < 18) return 'Boa tarde';
+    return 'Boa noite';
+  }
+
+  dataAtual(): string {
+    return new Intl.DateTimeFormat('pt-BR', {
+      weekday: 'long',
+      day: '2-digit',
+      month: 'long',
+      timeZone: this.fuso() || undefined,
+    })
+      .format(new Date())
+      .replace(/^./, (letra) => letra.toUpperCase());
+  }
 
   ngOnInit(): void {
     const barbeariaId = this.barbearias.barbeariaId();
-    if (barbeariaId) this.servico.carregar(barbeariaId);
+    if (!barbeariaId) return;
+
+    if (!this.barbearias.barbearia()) this.barbearias.obter?.(barbeariaId);
+    this.servico.carregar(barbeariaId);
   }
 
   formatarData(instant: string): string {

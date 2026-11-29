@@ -1,82 +1,112 @@
-<section class="mx-auto" style="max-width: 52rem">
-  <h1 class="h3">Disponibilidade semanal</h1>
+<section class="pb-internas mx-auto">
+  <header class="pb-config-cabecalho">
+    <div>
+      <h1>Disponibilidade semanal</h1>
+      <p>Janelas de atendimento do profissional para cada dia da semana.</p>
+    </div>
+  </header>
 
   @if (erro()) {
-    <div class="alert alert-danger" role="alert">{{ erro() }}</div>
+    <div class="alert alert-danger mt-4 mb-0" role="alert">{{ erro() }}</div>
   }
   @if (sucesso()) {
-    <div class="alert alert-success" role="status">Disponibilidade salva.</div>
+    <div class="alert alert-success mt-4 mb-0" role="status">Disponibilidade salva.</div>
   }
 
   @if (profissionais().length === 0) {
-    <app-empty-state
-      titulo="Nenhum profissional vinculado"
-      descricao="Profissionais vinculados à barbearia aparecem aqui."
-    />
+    <div class="pb-config-vazio" role="status">
+      <span class="pb-config-vazio-icone" aria-hidden="true"><i class="bi bi-people"></i></span>
+      <div>
+        <p class="fw-semibold mb-1">Nenhum profissional vinculado</p>
+        <p class="text-body-secondary small mb-0">
+          Profissionais vinculados à barbearia aparecem aqui.
+        </p>
+      </div>
+    </div>
   } @else {
-    @if (eProprietario()) {
-      <app-form-field id="profissional" rotulo="Profissional" [obrigatorio]="true">
-        <select
-          id="profissional"
-          class="form-select"
-          [value]="selecionadoId() ?? ''"
-          (change)="selecionar($any($event.target).value)"
-        >
-          @for (profissional of profissionais(); track profissional.id) {
-            <option [value]="profissional.id">{{ profissional.nomeCompleto }}</option>
-          }
-        </select>
-      </app-form-field>
-    } @else {
-      <p class="text-body-secondary">Sua disponibilidade semanal.</p>
-    }
+    <div class="pb-config-controles">
+      @if (eProprietario()) {
+        <app-form-field id="profissional" rotulo="Profissional" [obrigatorio]="true">
+          <select
+            id="profissional"
+            class="form-control"
+            [value]="selecionadoId() ?? ''"
+            (change)="selecionar($any($event.target).value)"
+          >
+            @for (profissional of profissionais(); track profissional.id) {
+              <option [value]="profissional.id">{{ profissional.nomeCompleto }}</option>
+            }
+          </select>
+        </app-form-field>
+      } @else {
+        <p class="text-body-secondary mb-0">Sua disponibilidade semanal.</p>
+      }
+    </div>
 
     @if (carregando()) {
-      <p role="status">Carregando disponibilidade...</p>
+      <p class="text-body-secondary" role="status">Carregando disponibilidade...</p>
+    } @else if (janelas().length === 0 && !podeEditar()) {
+      <div class="pb-config-vazio" role="status">
+        <span class="pb-config-vazio-icone" aria-hidden="true">
+          <i class="bi bi-calendar-week"></i>
+        </span>
+        <div>
+          <p class="fw-semibold mb-1">Nenhuma janela disponível</p>
+          <p class="text-body-secondary small mb-0">
+            Ainda não há horários configurados para este profissional.
+          </p>
+        </div>
+      </div>
     } @else {
-      <app-table legenda="Janelas por dia da semana">
-        <thead>
-          <tr>
-            <th scope="col">Dia</th>
-            <th scope="col">Início</th>
-            <th scope="col">Término</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (dia of dias; track dia.numero) {
-            @let janela = formulario().find((item) => item.diaSemana === dia.numero);
-            <tr>
-              <td>{{ dia.nome }}</td>
-              @if (podeEditar()) {
-                <td>
+      <div class="pb-janelas">
+        @for (dia of dias; track dia.numero) {
+          @let janela = formulario().find((item) => item.diaSemana === dia.numero);
+          <div class="pb-janela" [class.pb-janela--vazia]="!janela?.iniciaEm">
+            <div class="d-flex align-items-center justify-content-between gap-2">
+              <span class="pb-janela-nome">{{ dia.nome }}</span>
+              <span class="pb-estado" [class.pb-estado--ativo]="!!janela?.iniciaEm">
+                {{ janela?.iniciaEm ? 'Disponível' : 'Sem janela' }}
+              </span>
+            </div>
+
+            @if (podeEditar()) {
+              <div class="pb-janela-edicao">
+                <div>
+                  <label [for]="'inicio-' + dia.numero">Início</label>
                   <input
+                    id="inicio-{{ dia.numero }}"
                     type="time"
-                    class="form-control form-control-sm"
+                    class="form-control"
                     [attr.aria-label]="'Início de ' + dia.nome"
                     [value]="janela?.iniciaEm ?? ''"
                     (change)="definirHorario(dia.numero, 'iniciaEm', $any($event.target).value)"
                   />
-                </td>
-                <td>
+                </div>
+                <div>
+                  <label [for]="'termino-' + dia.numero">Término</label>
                   <input
+                    id="termino-{{ dia.numero }}"
                     type="time"
-                    class="form-control form-control-sm"
+                    class="form-control"
                     [attr.aria-label]="'Término de ' + dia.nome"
                     [value]="janela?.terminaEm ?? ''"
                     (change)="definirHorario(dia.numero, 'terminaEm', $any($event.target).value)"
                   />
-                </td>
-              } @else {
-                <td>{{ janela?.iniciaEm || '—' }}</td>
-                <td>{{ janela?.terminaEm || '—' }}</td>
-              }
-            </tr>
-          }
-        </tbody>
-      </app-table>
+                </div>
+              </div>
+            } @else {
+              <div class="pb-janela-horario">
+                <i class="bi bi-arrow-right text-body-secondary" aria-hidden="true"></i>
+                <span>{{ janela?.iniciaEm || '—' }}</span>
+                <span>{{ janela?.terminaEm || '—' }}</span>
+              </div>
+            }
+          </div>
+        }
+      </div>
 
       @if (podeEditar()) {
-        <div class="mt-3">
+        <div class="pb-config-acoes">
           <app-button (click)="salvar()" [desabilitado]="carregando()"
             >Salvar disponibilidade</app-button
           >

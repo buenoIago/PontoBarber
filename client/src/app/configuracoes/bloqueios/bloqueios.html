@@ -1,57 +1,78 @@
-<section class="mx-auto" style="max-width: 52rem">
-  <h1 class="h3">Bloqueios da agenda</h1>
+<section class="pb-internas mx-auto">
+  <header class="pb-config-cabecalho">
+    <div>
+      <h1>Bloqueios da agenda</h1>
+      <p>Reserve períodos em que o profissional não estará disponível.</p>
+    </div>
+  </header>
 
   @if (erro()) {
-    <div class="alert alert-danger" role="alert">{{ erro() }}</div>
+    <div class="alert alert-danger mt-4 mb-0" role="alert">{{ erro() }}</div>
   }
   @if (sucesso()) {
-    <div class="alert alert-success" role="status">{{ sucesso() }}</div>
+    <div class="alert alert-success mt-4 mb-0" role="status">{{ sucesso() }}</div>
   }
 
   @if (profissionais().length === 0) {
-    <app-empty-state
-      titulo="Nenhum profissional vinculado"
-      descricao="Profissionais vinculados à barbearia aparecem aqui."
-    />
+    <div class="pb-config-vazio" role="status">
+      <span class="pb-config-vazio-icone" aria-hidden="true"><i class="bi bi-people"></i></span>
+      <div>
+        <p class="fw-semibold mb-1">Nenhum profissional vinculado</p>
+        <p class="text-body-secondary small mb-0">
+          Profissionais vinculados à barbearia aparecem aqui.
+        </p>
+      </div>
+    </div>
   } @else {
-    @if (eProprietario()) {
-      <app-form-field id="profissional" rotulo="Profissional" [obrigatorio]="true">
-        <select
-          id="profissional"
-          class="form-select"
-          [value]="selecionadoId() ?? ''"
-          (change)="selecionar($any($event.target).value)"
-        >
-          @for (profissional of profissionais(); track profissional.id) {
-            <option [value]="profissional.id">{{ profissional.nomeCompleto }}</option>
-          }
-        </select>
-      </app-form-field>
-    }
+    <div class="pb-config-controles">
+      @if (eProprietario()) {
+        <app-form-field id="profissional" rotulo="Profissional" [obrigatorio]="true">
+          <select
+            id="profissional"
+            class="form-control"
+            [value]="selecionadoId() ?? ''"
+            (change)="selecionar($any($event.target).value)"
+          >
+            @for (profissional of profissionais(); track profissional.id) {
+              <option [value]="profissional.id">{{ profissional.nomeCompleto }}</option>
+            }
+          </select>
+        </app-form-field>
+      }
+    </div>
 
     @if (podeEditar()) {
-      <form class="card card-body mb-3" (submit)="criar(); $event.preventDefault()">
-        <h2 class="h5">Novo bloqueio</h2>
-        <app-form-field id="bloqueio-inicio" rotulo="Início (UTC)" [obrigatorio]="true">
-          <input
-            id="bloqueio-inicio"
-            type="datetime-local"
-            class="form-control"
-            [value]="inicio()"
-            (input)="inicio.set($any($event.target).value)"
-            required
-          />
-        </app-form-field>
-        <app-form-field id="bloqueio-termino" rotulo="Término (UTC)" [obrigatorio]="true">
-          <input
-            id="bloqueio-termino"
-            type="datetime-local"
-            class="form-control"
-            [value]="termino()"
-            (input)="termino.set($any($event.target).value)"
-            required
-          />
-        </app-form-field>
+      <form class="pb-painel pb-bloqueio-form mt-4" (submit)="criar(); $event.preventDefault()">
+        <div>
+          <h2 class="h5 mb-1">Novo bloqueio</h2>
+          <p class="text-body-secondary small mb-0">
+            Informe o período e, se desejar, um motivo para o bloqueio.
+          </p>
+        </div>
+
+        <div class="pb-bloqueio-grade">
+          <app-form-field id="bloqueio-inicio" rotulo="Início (UTC)" [obrigatorio]="true">
+            <input
+              id="bloqueio-inicio"
+              type="datetime-local"
+              class="form-control"
+              [value]="inicio()"
+              (input)="inicio.set($any($event.target).value)"
+              required
+            />
+          </app-form-field>
+          <app-form-field id="bloqueio-termino" rotulo="Término (UTC)" [obrigatorio]="true">
+            <input
+              id="bloqueio-termino"
+              type="datetime-local"
+              class="form-control"
+              [value]="termino()"
+              (input)="termino.set($any($event.target).value)"
+              required
+            />
+          </app-form-field>
+        </div>
+
         <app-form-field id="bloqueio-motivo" rotulo="Motivo (opcional)">
           <input
             id="bloqueio-motivo"
@@ -61,46 +82,50 @@
             (input)="motivo.set($any($event.target).value)"
           />
         </app-form-field>
-        <app-button tipo="submit" [desabilitado]="carregando()">Adicionar bloqueio</app-button>
+
+        <div class="pb-config-acoes">
+          <app-button tipo="submit" [desabilitado]="carregando()">Adicionar bloqueio</app-button>
+        </div>
       </form>
     }
 
     @if (carregando()) {
-      <p role="status">Carregando bloqueios...</p>
+      <p class="text-body-secondary mt-4" role="status">Carregando bloqueios...</p>
     } @else if (bloqueios().length === 0) {
-      <app-empty-state
-        titulo="Nenhum bloqueio"
-        descricao="Os bloqueios deste profissional aparecerão aqui."
-      />
+      <div class="pb-config-vazio" role="status">
+        <span class="pb-config-vazio-icone" aria-hidden="true"
+          ><i class="bi bi-calendar-x"></i
+        ></span>
+        <div>
+          <p class="fw-semibold mb-1">Nenhum bloqueio</p>
+          <p class="text-body-secondary small mb-0">
+            Os bloqueios deste profissional aparecerão aqui.
+          </p>
+        </div>
+      </div>
     } @else {
-      <app-table legenda="Bloqueios do profissional">
-        <thead>
-          <tr>
-            <th scope="col">Início</th>
-            <th scope="col">Término</th>
-            <th scope="col">Motivo</th>
+      <div class="pb-bloqueio-lista mt-4">
+        @for (bloqueio of bloqueios(); track bloqueio.id) {
+          <div class="pb-bloqueio">
+            <span class="pb-bloqueio-icone" aria-hidden="true"
+              ><i class="bi bi-calendar-x"></i
+            ></span>
+            <div>
+              <div class="pb-bloqueio-periodo">
+                {{ formatar(bloqueio.iniciaEmUtc) }} — {{ formatar(bloqueio.terminaEmUtc) }}
+              </div>
+              <div class="pb-bloqueio-motivo">{{ bloqueio.motivo ?? 'Sem motivo informado' }}</div>
+            </div>
             @if (podeEditar()) {
-              <th scope="col">Ações</th>
+              <div class="pb-acoes">
+                <app-button variante="outline" tamanho="sm" (click)="remover(bloqueio.id)">
+                  Remover
+                </app-button>
+              </div>
             }
-          </tr>
-        </thead>
-        <tbody>
-          @for (bloqueio of bloqueios(); track bloqueio.id) {
-            <tr>
-              <td>{{ formatar(bloqueio.iniciaEmUtc) }}</td>
-              <td>{{ formatar(bloqueio.terminaEmUtc) }}</td>
-              <td>{{ bloqueio.motivo ?? '—' }}</td>
-              @if (podeEditar()) {
-                <td>
-                  <app-button variante="outline" tamanho="sm" (click)="remover(bloqueio.id)">
-                    Remover
-                  </app-button>
-                </td>
-              }
-            </tr>
-          }
-        </tbody>
-      </app-table>
+          </div>
+        }
+      </div>
     }
   }
 </section>

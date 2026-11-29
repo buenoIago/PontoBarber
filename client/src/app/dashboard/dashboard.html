@@ -1,84 +1,141 @@
-<section class="mx-auto" style="max-width: 60rem">
-  <h1 class="h3">Dashboard</h1>
+<section class="pb-internas mx-auto pb-dashboard">
+  <header class="pb-dashboard-hero">
+    <div class="d-flex align-items-center gap-3">
+      <span class="pb-dashboard-hero-icone" aria-hidden="true"><i class="bi bi-scissors"></i></span>
+      <div>
+        <p class="small">{{ dataAtual() }}</p>
+        <h1>{{ saudacao() }}.</h1>
+        @if (barbearia()?.nome; as nome) {
+          <p>{{ nome }} · contexto do painel</p>
+        } @else {
+          <p>Visão geral do dia</p>
+        }
+      </div>
+    </div>
+    <span class="pb-dashboard-hero-data">Painel operacional</span>
+  </header>
 
   @if (erro()) {
-    <div class="alert alert-danger" role="alert">{{ erro() }}</div>
+    <div class="alert alert-danger mb-0" role="alert">{{ erro() }}</div>
   }
 
   @if (carregando()) {
-    <p role="status">Carregando indicadores...</p>
+    <p class="text-body-secondary" role="status">Carregando indicadores...</p>
   }
 
   @if (resumo(); as dados) {
-    <div class="row g-3 mb-4">
-      <div class="col-6 col-lg-3">
-        <div class="card h-100">
-          <div class="card-body">
-            <h2 class="h6 text-body-secondary">Hoje</h2>
-            <p class="h3 mb-0">{{ dados.hoje }}</p>
-          </div>
+    <div class="pb-dashboard-metricas">
+      <div class="pb-metrica pb-metrica--principal">
+        <span class="pb-metrica-icone" aria-hidden="true"
+          ><i class="bi bi-calendar2-check"></i
+        ></span>
+        <div>
+          <span class="pb-metrica-rotulo">Hoje</span>
+          <strong class="pb-metrica-valor">{{ dados.hoje }}</strong>
         </div>
       </div>
-      <div class="col-6 col-lg-3">
-        <div class="card h-100">
-          <div class="card-body">
-            <h2 class="h6 text-body-secondary">Esta semana</h2>
-            <p class="h3 mb-0">{{ dados.estaSemana }}</p>
-          </div>
+      <div class="pb-metrica">
+        <span class="pb-metrica-icone" aria-hidden="true"><i class="bi bi-calendar3"></i></span>
+        <div>
+          <span class="pb-metrica-rotulo">Esta semana</span>
+          <strong class="pb-metrica-valor">{{ dados.estaSemana }}</strong>
         </div>
       </div>
-      <div class="col-6 col-lg-3">
-        <div class="card h-100">
-          <div class="card-body">
-            <h2 class="h6 text-body-secondary">Cancelamentos</h2>
-            <p class="h3 mb-0">{{ dados.cancelamentos }}</p>
-          </div>
+      <div class="pb-metrica">
+        <span class="pb-metrica-icone" aria-hidden="true"><i class="bi bi-calendar-x"></i></span>
+        <div>
+          <span class="pb-metrica-rotulo">Cancelamentos</span>
+          <strong class="pb-metrica-valor">{{ dados.cancelamentos }}</strong>
         </div>
       </div>
-      <div class="col-6 col-lg-3">
-        <div class="card h-100">
-          <div class="card-body">
-            <h2 class="h6 text-body-secondary">Recebido no mês</h2>
-            <p class="h3 mb-0">{{ formatarValor(dados.recebidoNoMes) }}</p>
-          </div>
+      <div class="pb-metrica">
+        <span class="pb-metrica-icone" aria-hidden="true"><i class="bi bi-cash-coin"></i></span>
+        <div>
+          <span class="pb-metrica-rotulo">Recebido no mês</span>
+          <strong class="pb-metrica-valor">{{ formatarValor(dados.recebidoNoMes) }}</strong>
         </div>
       </div>
     </div>
 
-    <h2 class="h5">Próximos agendamentos</h2>
-    @if (dados.proximos.length === 0) {
-      <app-empty-state
-        titulo="Nenhum agendamento futuro"
-        descricao="Não há compromissos futuros nesta barbearia."
-      />
-    } @else {
-      <app-table legenda="Próximos agendamentos">
-        <thead>
-          <tr>
-            <th scope="col">Horário</th>
-            <th scope="col">Cliente</th>
-            <th scope="col">Profissional</th>
-            <th scope="col">Situação</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (item of dados.proximos; track item.id) {
-            <tr>
-              <td>{{ formatarData(item.iniciaEmUtc) }}</td>
-              <td>{{ item.nomeCliente }}</td>
-              <td>{{ item.nomeProfissional }}</td>
-              <td>{{ rotuloSituacao(item.situacao) }}</td>
-            </tr>
-          }
-        </tbody>
-      </app-table>
-    }
+    <div class="pb-dashboard-grade">
+      <section aria-labelledby="pb-dashboard-agenda-titulo">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+          <h2 id="pb-dashboard-agenda-titulo" class="h5 mb-0">Agenda do dia</h2>
+          <span class="text-body-secondary small">{{ dados.proximos.length }} próximo(s)</span>
+        </div>
+
+        @if (dados.proximos.length === 0) {
+          <div class="pb-dashboard-vazio" role="status">
+            <span class="pb-dashboard-vazio-icone" aria-hidden="true">
+              <i class="bi bi-calendar2-check"></i>
+            </span>
+            <div>
+              <p class="fw-semibold mb-1">Nenhum agendamento futuro</p>
+              <p class="text-body-secondary small mb-0">
+                Não há compromissos futuros nesta barbearia.
+              </p>
+            </div>
+          </div>
+        } @else {
+          <ul class="pb-timeline">
+            @for (item of dados.proximos; track item.id) {
+              <li class="pb-compromisso">
+                <span class="pb-compromisso-hora">{{ formatarData(item.iniciaEmUtc) }}</span>
+                <div>
+                  <div class="d-flex align-items-center justify-content-between gap-2">
+                    <span class="pb-compromisso-cliente">{{ item.nomeCliente }}</span>
+                    <span
+                      class="pb-estado"
+                      [class.pb-estado--erro]="item.situacao === 'Cancelado'"
+                      >{{ rotuloSituacao(item.situacao) }}</span
+                    >
+                  </div>
+                  <div class="pb-compromisso-detalhe">{{ item.nomeProfissional }}</div>
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <aside class="pb-dashboard-lateral" aria-label="Informações complementares">
+        <div class="pb-dashboard-financeiro">
+          <p>Recebido no mês</p>
+          <p class="pb-dashboard-financeiro-valor">{{ formatarValor(dados.recebidoNoMes) }}</p>
+        </div>
+
+        <div class="pb-dashboard-panorama">
+          <span class="pb-dashboard-panorama-numero">{{ dados.estaSemana }}</span>
+          <div>
+            <strong>Panorama da semana</strong>
+            <div class="text-body-secondary small">agendamentos</div>
+          </div>
+        </div>
+
+        @if (dados.proximos.length > 0) {
+          <div class="pb-dashboard-proximo">
+            <p class="text-body-secondary small mb-1">Próximo atendimento</p>
+            <strong>{{ dados.proximos[0].nomeCliente }}</strong>
+            <div class="text-body-secondary small">
+              {{ formatarData(dados.proximos[0].iniciaEmUtc) }}
+            </div>
+          </div>
+        }
+      </aside>
+    </div>
   } @else {
     @if (!carregando()) {
-      <app-empty-state
-        titulo="Indicadores indisponíveis"
-        descricao="Não foi possível carregar o dashboard desta barbearia."
-      />
+      <div class="pb-dashboard-vazio" role="status">
+        <span class="pb-dashboard-vazio-icone" aria-hidden="true">
+          <i class="bi bi-exclamation-circle"></i>
+        </span>
+        <div>
+          <p class="fw-semibold mb-1">Indicadores indisponíveis</p>
+          <p class="text-body-secondary small mb-0">
+            Não foi possível carregar o dashboard desta barbearia.
+          </p>
+        </div>
+      </div>
     }
   }
 </section>
