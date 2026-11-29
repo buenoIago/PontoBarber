@@ -42,6 +42,11 @@ const bloqueio = {
   motivo: 'Almoço',
 };
 
+async function abrirMenuSeNecessario(page: Page): Promise<void> {
+  const menu = page.getByRole('button', { name: 'Abrir menu' });
+  if (await menu.isVisible()) await menu.click();
+}
+
 async function prepararSessao(page: Page, proprietario: boolean): Promise<void> {
   await page.route('**/api/v1/auth/me', (rota) =>
     rota.fulfill({
@@ -171,6 +176,7 @@ async function prepararSessao(page: Page, proprietario: boolean): Promise<void> 
   );
 
   await page.goto('/');
+  await abrirMenuSeNecessario(page);
   if (proprietario) {
     await page.getByRole('button', { name: 'Criar barbearia' }).click();
     await page.locator('input#barbearia-nome').fill('Barbearia E2E');
@@ -189,6 +195,7 @@ async function prepararSessao(page: Page, proprietario: boolean): Promise<void> 
 }
 
 async function abrir(page: Page, nome: string): Promise<void> {
+  await abrirMenuSeNecessario(page);
   await page.getByRole('button', { name: nome, exact: true }).click();
   await expect(
     page.getByRole('heading', { name: /horários|disponibilidade semanal|bloqueios da agenda/i }),
@@ -316,7 +323,55 @@ test('navegação permanece utilizável em viewport móvel', async ({ page }) =>
   await page.setViewportSize({ width: 390, height: 844 });
   await prepararSessao(page, true);
 
-  await expect(page.getByRole('button', { name: 'Horários', exact: true })).toBeVisible();
+  const abrirMenu = page.getByRole('button', { name: 'Abrir menu' });
+  const fecharMenu = page.getByRole('button', { name: 'Fechar menu' });
+  const sidebar = page.locator('.pb-sidebar');
+  const horarios = page.getByRole('button', { name: 'Horários', exact: true });
+
+  await expect(abrirMenu).toBeVisible();
+  await expect(abrirMenu).toHaveAttribute('aria-expanded', 'false');
+  await expect(sidebar).not.toHaveClass(/pb-sidebar--aberto/);
+
+  await abrirMenu.click();
+  await expect(fecharMenu).toBeVisible();
+  await expect(fecharMenu).toHaveAttribute('aria-expanded', 'true');
+  await expect(sidebar).toHaveClass(/pb-sidebar--aberto/);
+  await expect(horarios).toBeVisible();
   await expect(page.getByRole('button', { name: 'Disponibilidade', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Bloqueios', exact: true })).toBeVisible();
+
+  await fecharMenu.click();
+  await expect(abrirMenu).toBeVisible();
+  await expect(sidebar).not.toHaveClass(/pb-sidebar--aberto/);
+
+  await abrirMenu.click();
+  await expect(fecharMenu).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(abrirMenu).toBeVisible();
+  await expect(sidebar).not.toHaveClass(/pb-sidebar--aberto/);
+
+  await abrirMenu.click();
+  await expect(fecharMenu).toBeVisible();
+  await page.locator('.pb-sidebar-overlay').click({ position: { x: 350, y: 400 } });
+  await expect(abrirMenu).toBeVisible();
+  await expect(sidebar).not.toHaveClass(/pb-sidebar--aberto/);
+
+  await abrirMenu.click();
+  await horarios.click();
+  await expect(page.getByRole('heading', { name: /horários/i })).toBeVisible();
+  await expect(abrirMenu).toBeVisible();
+  await expect(sidebar).not.toHaveClass(/pb-sidebar--aberto/);
+});
+
+test('navegação desktop permanece disponível sem drawer', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await prepararSessao(page, true);
+
+  await expect(page.getByRole('button', { name: /Abrir menu|Fechar menu/ })).toBeHidden();
+  await expect(page.locator('.pb-sidebar-overlay')).toHaveCount(0);
+
+  const horarios = page.getByRole('button', { name: 'Horários', exact: true });
+  await expect(horarios).toBeVisible();
+  await horarios.click();
+  await expect(page.getByRole('heading', { name: /horários/i })).toBeVisible();
 });

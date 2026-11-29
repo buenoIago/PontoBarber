@@ -214,8 +214,9 @@ test('barbeiro visualiza o catálogo e altera somente preço e duração', async
   await page.locator('[id="editar-servico-preco-s1"]').fill('65');
   await page.getByRole('button', { name: 'Salvar' }).click();
 
-  await expect(page.getByText('40 min', { exact: true })).toBeVisible();
-  await expect(page.getByText('R$ 65.00', { exact: true })).toBeVisible();
+  const linha = page.locator('tbody tr', { hasText: 'Corte' });
+  await expect(linha).toContainText('40 min');
+  await expect(linha).toContainText('R$ 65.00');
 });
 
 test('barbeiro não recebe opções de nome, disponibilidade ou remoção', async ({ page }) => {

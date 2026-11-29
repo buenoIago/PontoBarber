@@ -31,7 +31,7 @@ async function preparar(page: Page): Promise<void> {
 test('navegação por teclado mantém foco visível e nomes acessíveis', async ({ page }) => {
   await preparar(page);
 
-  const botoes = page.locator('nav app-button button');
+  const botoes = page.locator('nav .pb-nav-item');
   const quantidade = await botoes.count();
   expect(quantidade).toBeGreaterThan(2);
 

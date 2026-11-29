@@ -29,6 +29,12 @@ $pb-sidebar-largura: 16rem;
   font-weight: 600;
 }
 
+// Com o drawer aberto o botão precisa ficar acima do overlay e da sidebar;
+// caso contrário o próprio drawer intercepta o clique de fechamento.
+.pb-menu-toggle--aberto {
+  z-index: 1050;
+}
+
 .pb-sidebar-overlay {
   position: fixed;
   z-index: 1035;

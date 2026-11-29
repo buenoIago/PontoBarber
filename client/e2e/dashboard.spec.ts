@@ -25,6 +25,10 @@ const resumo = {
   ],
 };
 
+function expectPainel(page: Page): void {
+  expect(page.getByRole('heading', { level: 1 })).toHaveText(/Bom dia\.|Boa tarde\.|Boa noite\./);
+}
+
 async function preparar(page: Page, dados = resumo): Promise<void> {
   await page.route('**/api/v1/auth/me', (rota) =>
     rota.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(contaDono) }),
@@ -35,9 +39,15 @@ async function preparar(page: Page, dados = resumo): Promise<void> {
         status: 201,
         contentType: 'application/json',
         body: JSON.stringify({
-          id: 'b1', nome: 'Barbearia E2E', telefoneComercial: '(11) 99999-9999',
-          emailComercial: 'contato@exemplo.com', cidade: 'São Paulo', endereco: 'Rua Central, 100',
-          instagram: null, codigoConvite: 'ABC23456', fusoHorarioId: 'America/Sao_Paulo',
+          id: 'b1',
+          nome: 'Barbearia E2E',
+          telefoneComercial: '(11) 99999-9999',
+          emailComercial: 'contato@exemplo.com',
+          cidade: 'São Paulo',
+          endereco: 'Rua Central, 100',
+          instagram: null,
+          codigoConvite: 'ABC23456',
+          fusoHorarioId: 'America/Sao_Paulo',
         }),
       });
     }
@@ -48,9 +58,15 @@ async function preparar(page: Page, dados = resumo): Promise<void> {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
-        id: 'b1', nome: 'Barbearia E2E', telefoneComercial: '(11) 99999-9999',
-        emailComercial: 'contato@exemplo.com', cidade: 'São Paulo', endereco: 'Rua Central, 100',
-        instagram: null, codigoConvite: 'ABC23456', fusoHorarioId: 'America/Sao_Paulo',
+        id: 'b1',
+        nome: 'Barbearia E2E',
+        telefoneComercial: '(11) 99999-9999',
+        emailComercial: 'contato@exemplo.com',
+        cidade: 'São Paulo',
+        endereco: 'Rua Central, 100',
+        instagram: null,
+        codigoConvite: 'ABC23456',
+        fusoHorarioId: 'America/Sao_Paulo',
       }),
     }),
   );
@@ -73,31 +89,37 @@ async function preparar(page: Page, dados = resumo): Promise<void> {
 test('dashboard é a primeira tela após a configuração inicial', async ({ page }) => {
   await preparar(page);
 
-  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
-  await expect(page.getByText('Cliente Um')).toBeVisible();
-  await expect(page.getByText('Barbeiro Um')).toBeVisible();
-  await expect(page.getByText(/1\.250,50/)).toBeVisible();
+  expectPainel(page);
+  await expect(page.locator('.pb-compromisso-cliente')).toHaveText('Cliente Um');
+  await expect(page.locator('.pb-compromisso-detalhe')).toHaveText('Barbeiro Um');
+  await expect(page.locator('.pb-dashboard-financeiro-valor')).toHaveText(/1\.250,50/);
 });
 
 test('indicadores sem dados apresentam zero e estado vazio', async ({ page }) => {
-  await preparar(page, { hoje: 0, estaSemana: 0, cancelamentos: 0, recebidoNoMes: 0, proximos: [] });
+  await preparar(page, {
+    hoje: 0,
+    estaSemana: 0,
+    cancelamentos: 0,
+    recebidoNoMes: 0,
+    proximos: [],
+  });
 
   await expect(page.getByText('Nenhum agendamento futuro')).toBeVisible();
-  await expect(page.getByText(/0,00/)).toBeVisible();
+  await expect(page.locator('.pb-dashboard-financeiro-valor')).toHaveText('R$ 0,00');
 });
 
 test('proprietário acessa o dashboard pela navegação', async ({ page }) => {
   await preparar(page);
-  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
+  expectPainel(page);
 
   await page.getByRole('button', { name: 'Agenda', exact: true }).click();
   await page.getByRole('button', { name: 'Dashboard', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
+  expectPainel(page);
 });
 
 test('erro da API é exibido', async ({ page }) => {
   await preparar(page);
-  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
+  expectPainel(page);
 
   await page.route('**/api/v1/barbearias/b1/dashboard', (rota) =>
     rota.fulfill({

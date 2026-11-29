@@ -3,12 +3,13 @@
 }
 
 @if (exibirConta()) {
-  <div class="pb-shell">
+  <div class="pb-shell" (document:keydown.escape)="fecharMenu()">
     <a class="visually-hidden-focusable" href="#conteudo">Pular para o conteúdo</a>
 
     <button
       type="button"
       class="pb-menu-toggle d-lg-none"
+      [class.pb-menu-toggle--aberto]="menuAberto()"
       aria-controls="pb-sidebar"
       [attr.aria-expanded]="menuAberto()"
       [attr.aria-label]="menuAberto() ? 'Fechar menu' : 'Abrir menu'"
@@ -31,7 +32,6 @@
       class="pb-sidebar"
       [class.pb-sidebar--aberto]="menuAberto()"
       aria-label="Navegação principal"
-      (keydown.escape)="fecharMenu()"
     >
       <div class="pb-sidebar-marca">
         <span
