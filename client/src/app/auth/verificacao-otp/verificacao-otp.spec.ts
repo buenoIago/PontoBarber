@@ -47,18 +47,23 @@ describe('VerificacaoOtp', () => {
     const elemento = await criar();
     expect(elemento.textContent).toContain('cliente@exemplo.com');
 
-    const campo = elemento.querySelector<HTMLInputElement>('input#otp-codigo')!;
-    campo.value = '12a3456789';
-    campo.dispatchEvent(new Event('input', { bubbles: true }));
+    const campos = [...elemento.querySelectorAll<HTMLInputElement>('input.pb-otp-digito')];
+    expect(campos).toHaveLength(6);
+
+    campos[0].value = '12a3456789';
+    campos[0].dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
     await fixture.whenStable();
-    expect(campo.value).toBe('123456');
+    expect(campos.map((campo) => campo.value).join('')).toBe('123456');
   });
 
   it('should verify the typed code and load the account', async () => {
     const elemento = await criar();
-    const campo = elemento.querySelector<HTMLInputElement>('input#otp-codigo')!;
-    campo.value = '123456';
-    campo.dispatchEvent(new Event('input', { bubbles: true }));
+    const campos = [...elemento.querySelectorAll<HTMLInputElement>('input.pb-otp-digito')];
+    campos.forEach((campo, indice) => {
+      campo.value = String(indice + 1);
+      campo.dispatchEvent(new Event('input', { bubbles: true }));
+    });
     fixture.detectChanges();
 
     elemento.querySelector<HTMLFormElement>('form')?.dispatchEvent(new Event('submit'));
@@ -97,6 +102,45 @@ describe('VerificacaoOtp', () => {
 
     expect(auth.emailOtp()).toBeNull();
     expect(fixture.componentInstance.voltar()).toBe(true);
+  });
+
+  it('should distribute a pasted six-digit code across the fields', async () => {
+    const elemento = await criar();
+    const campos = [...elemento.querySelectorAll<HTMLInputElement>('input.pb-otp-digito')];
+    const evento = new Event('paste', { bubbles: true, cancelable: true }) as Event & {
+      clipboardData: { getData: (tipo: string) => string };
+    };
+    Object.defineProperty(evento, 'clipboardData', { value: { getData: () => '12 34-56' } });
+
+    campos[0].dispatchEvent(evento);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(evento.defaultPrevented).toBe(true);
+    expect(campos.map((campo) => campo.value).join('')).toBe('123456');
+  });
+
+  it('should keep keyboard navigation and backspace between fields', async () => {
+    const elemento = await criar();
+    const campos = [...elemento.querySelectorAll<HTMLInputElement>('input.pb-otp-digito')];
+
+    campos[0].focus();
+    campos[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(document.activeElement).toBe(campos[1]);
+
+    campos[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    expect(document.activeElement).toBe(campos[0]);
+
+    campos[1].value = '7';
+    campos[1].dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    campos[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(campos[1].value).toBe('');
+    expect(document.activeElement).toBe(campos[1]);
   });
 
   it('should not have critical axe violations when rendered', async () => {

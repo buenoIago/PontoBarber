@@ -25,6 +25,13 @@ test('cadastro de cliente não solicita senha', async ({ page }) => {
 });
 
 test('login de cliente solicita código por e-mail', async ({ page }) => {
+  await page.route('**/api/v1/auth/otp/solicitar', (rota) =>
+    rota.fulfill({
+      status: 400,
+      contentType: 'application/problem+json',
+      body: JSON.stringify({ code: 'validation.failed', detail: 'Revise os campos informados.' }),
+    }),
+  );
   await page.goto('/');
   await page.getByRole('button', { name: 'Entrar como cliente' }).click();
 
@@ -35,6 +42,93 @@ test('login de cliente solicita código por e-mail', async ({ page }) => {
   await page.getByRole('button', { name: 'Enviar código' }).click();
 
   await expect(page.locator('.alert')).toBeVisible();
+});
+
+test('verificação OTP aceita código colado e reenvia solicitação', async ({ page }) => {
+  await page.route('**/api/v1/auth/me', (rota) =>
+    rota.fulfill({
+      status: 401,
+      contentType: 'application/json',
+      body: JSON.stringify({ detail: 'Não autenticado.' }),
+    }),
+  );
+  await page.route('**/api/v1/auth/otp/solicitar', (rota) =>
+    rota.fulfill({ status: 202, contentType: 'application/json', body: '{}' }),
+  );
+
+  let codigoVerificado: string | null = null;
+  await page.route('**/api/v1/auth/otp/verificar', (rota) => {
+    codigoVerificado = (rota.request().postDataJSON() as { codigo: string }).codigo;
+    return rota.fulfill({ status: 204 });
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Entrar como cliente' }).click();
+  await page.locator('input#login-email').fill('cliente-otp@exemplo.com');
+  await page.getByRole('button', { name: 'Enviar código' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Confirmar código' })).toBeVisible();
+  await expect(page.getByText('cliente-otp@exemplo.com')).toBeVisible();
+
+  const campos = page.locator('input.pb-otp-digito');
+  await expect(campos).toHaveCount(6);
+
+  const caixa = await campos.first().boundingBox();
+  expect(caixa?.height).toBeGreaterThanOrEqual(44);
+  expect(caixa?.width).toBeGreaterThanOrEqual(44);
+
+  await campos.first().focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(campos.nth(1)).toBeFocused();
+
+  await campos.first().evaluate((elemento) => {
+    const evento = new Event('paste', { bubbles: true, cancelable: true }) as Event & {
+      clipboardData: { getData: (tipo: string) => string };
+    };
+    Object.defineProperty(evento, 'clipboardData', { value: { getData: () => '123456' } });
+    elemento.dispatchEvent(evento);
+  });
+  await expect(campos.nth(5)).toHaveValue('6');
+  await expect(page.getByRole('button', { name: 'Confirmar' })).toBeEnabled();
+
+  await page.getByRole('button', { name: 'Reenviar código' }).click();
+  await expect(page.locator('.pb-otp-feedback')).toContainText('Se a conta existir');
+  await expect(campos.first()).toHaveValue('');
+
+  await campos.first().evaluate((elemento) => {
+    const evento = new Event('paste', { bubbles: true, cancelable: true }) as Event & {
+      clipboardData: { getData: (tipo: string) => string };
+    };
+    Object.defineProperty(evento, 'clipboardData', { value: { getData: () => '123456' } });
+    elemento.dispatchEvent(evento);
+  });
+  await page.getByRole('button', { name: 'Confirmar' }).click();
+  await expect.poll(() => codigoVerificado).toBe('123456');
+});
+
+test('verificação OTP mantém seis campos utilizáveis em viewport móvel', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/api/v1/auth/me', (rota) =>
+    rota.fulfill({ status: 401, contentType: 'application/json', body: '{}' }),
+  );
+  await page.route('**/api/v1/auth/otp/solicitar', (rota) =>
+    rota.fulfill({ status: 202, contentType: 'application/json', body: '{}' }),
+  );
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Entrar como cliente' }).click();
+  await page.locator('input#login-email').fill('cliente@exemplo.com');
+  await page.getByRole('button', { name: 'Enviar código' }).click();
+
+  const campos = page.locator('input.pb-otp-digito');
+  await expect(campos).toHaveCount(6);
+  for (const campo of await campos.all()) {
+    const caixa = await campo.boundingBox();
+    expect(caixa?.height).toBeGreaterThanOrEqual(44);
+    expect(caixa?.width).toBeGreaterThanOrEqual(44);
+  }
+  await expect(page.getByRole('button', { name: 'Confirmar' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reenviar código' })).toBeVisible();
 });
 
 test('login profissional mantém e-mail e senha', async ({ page }) => {

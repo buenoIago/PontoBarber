@@ -71,3 +71,45 @@
   align-items: center;
   min-height: 2.75rem;
 }
+
+// Confirmação do código OTP: seis posições individuais sem perder a
+// acessibilidade de um campo de formulário comum.
+.pb-otp-card {
+  max-width: 28rem;
+}
+
+.pb-otp-email {
+  color: var(--pb-color-text);
+  font-weight: 600;
+}
+
+.pb-otp-grupo {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.pb-otp-campos {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(2.75rem, 1fr));
+  gap: 0.375rem;
+}
+
+.pb-otp-digito {
+  min-width: 0;
+  min-height: 3rem;
+  padding: 0.25rem;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-otp-feedback {
+  color: var(--pb-color-success);
+}
+
+// Em telas estreitas, duas fileiras de três dígitos preservam alvos de toque.
+@media (max-width: 374.98px) {
+  .pb-otp-campos {
+    grid-template-columns: repeat(3, minmax(2.75rem, 1fr));
+  }
+}
