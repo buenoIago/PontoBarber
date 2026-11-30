@@ -25,8 +25,10 @@ const resumo = {
   ],
 };
 
-function expectPainel(page: Page): void {
-  expect(page.getByRole('heading', { level: 1 })).toHaveText(/Bom dia\.|Boa tarde\.|Boa noite\./);
+async function expectPainel(page: Page): Promise<void> {
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    /Bom dia\.|Boa tarde\.|Boa noite\./,
+  );
 }
 
 async function preparar(page: Page, dados = resumo): Promise<void> {
@@ -89,7 +91,7 @@ async function preparar(page: Page, dados = resumo): Promise<void> {
 test('dashboard é a primeira tela após a configuração inicial', async ({ page }) => {
   await preparar(page);
 
-  expectPainel(page);
+  await expectPainel(page);
   await expect(page.locator('.pb-compromisso-cliente')).toHaveText('Cliente Um');
   await expect(page.locator('.pb-compromisso-detalhe')).toHaveText('Barbeiro Um');
   await expect(page.locator('.pb-dashboard-financeiro-valor')).toHaveText(/1\.250,50/);
@@ -110,16 +112,16 @@ test('indicadores sem dados apresentam zero e estado vazio', async ({ page }) =>
 
 test('proprietário acessa o dashboard pela navegação', async ({ page }) => {
   await preparar(page);
-  expectPainel(page);
+  await expectPainel(page);
 
   await page.getByRole('button', { name: 'Agenda', exact: true }).click();
   await page.getByRole('button', { name: 'Dashboard', exact: true }).click();
-  expectPainel(page);
+  await expectPainel(page);
 });
 
 test('erro da API é exibido', async ({ page }) => {
   await preparar(page);
-  expectPainel(page);
+  await expectPainel(page);
 
   await page.route('**/api/v1/barbearias/b1/dashboard', (rota) =>
     rota.fulfill({
