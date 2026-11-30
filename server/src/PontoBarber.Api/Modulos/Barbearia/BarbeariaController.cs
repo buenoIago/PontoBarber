@@ -59,6 +59,16 @@ public sealed class BarbeariaController(
         Results.Ok(await servicoProfissional.ObterDadosParaAgendamentoPublicoAsync(
             barbeariaId, cancellationToken));
 
+    /// <summary>
+    /// Consulta pública usada pelo cliente para escolher uma barbearia sem
+    /// precisar conhecer seu identificador. Exclui dados de gestão e tenants
+    /// que não podem receber agendamentos.
+    /// </summary>
+    [HttpGet("disponiveis")]
+    [Authorize(Policy = ConfiguracaoAuth.PolíticaCliente)]
+    public async Task<IResult> ListarDisponiveis(CancellationToken cancellationToken) =>
+        Results.Ok(await servico.ListarDisponiveisAsync(cancellationToken));
+
     [HttpPut("{barbeariaId:guid}")]
     [Authorize(Policy = ConfiguracaoAuth.PolíticaProfissional)]
     public async Task<IResult> Atualizar(

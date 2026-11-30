@@ -32,6 +32,29 @@ public sealed class TestesBarbearia
     };
 
     [TestMethod]
+    public async Task ListarDisponiveis_Cliente_RecebeSomenteBarbeariaComProfissionalAtivo()
+    {
+        using var fabrica = CriarFabricaComBanco(out _);
+        CriarSchema(fabrica);
+
+        using var profissional = fabrica.CreateClient(_opcoesCliente);
+        await RegistrarEEntrarAsync(profissional);
+        var criacao = await PostComAntiforgeryAsync(profissional, "/api/v1/barbearias", RequisicaoValida());
+        Assert.AreEqual(HttpStatusCode.Created, criacao.StatusCode);
+
+        using var cliente = fabrica.CreateClient(_opcoesCliente);
+        await AuthTestHelper.RegistrarEEntrarClienteAsync(cliente);
+
+        var resposta = await cliente.GetAsync("/api/v1/barbearias/disponiveis");
+
+        Assert.AreEqual(HttpStatusCode.OK, resposta.StatusCode);
+        var corpo = await LerCorpoAsync(resposta);
+        Assert.AreEqual(1, corpo.GetArrayLength());
+        Assert.AreEqual("Barbearia Central", corpo[0].GetProperty("nome").GetString());
+        Assert.IsFalse(corpo[0].TryGetProperty("codigoConvite", out _));
+    }
+
+    [TestMethod]
     public async Task Criar_ComDadosValidos_Retorna201EPersisteBarbearia()
     {
         using var fabrica = CriarFabricaComBanco(out _);

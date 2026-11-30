@@ -25,6 +25,17 @@ public sealed record AtualizarBarbeariaRequest(
     string? Endereco,
     string? Instagram);
 
+/// <summary>
+/// Dados públicos mínimos para o cliente escolher uma barbearia. Não expõe
+/// código de convite, proprietário nem dados de gestão (ADR-019).
+/// </summary>
+public sealed record BarbeariaDisponivelResponse(
+    Guid Id,
+    string Nome,
+    string Cidade,
+    string Endereco,
+    string TelefoneComercial);
+
 public sealed record BarbeariaResponse(
     Guid Id,
     string Nome,

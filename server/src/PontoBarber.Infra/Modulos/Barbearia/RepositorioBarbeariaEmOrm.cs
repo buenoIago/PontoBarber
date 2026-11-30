@@ -37,6 +37,14 @@ public sealed class RepositorioBarbeariaEmOrm(ContextoPontoBarber contexto) : IB
             .AsNoTracking()
             .SingleOrDefaultAsync(barbearia => barbearia.Id == barbeariaId, cancellationToken);
 
+    public async Task<IReadOnlyList<BarbeariaEntidade>> ListarAtivasAsync(
+        CancellationToken cancellationToken) =>
+        await contexto.Set<BarbeariaEntidade>()
+            .AsNoTracking()
+            .Where(barbearia => barbearia.Ativo)
+            .OrderBy(barbearia => barbearia.Nome)
+            .ToListAsync(cancellationToken);
+
     public Task<BarbeariaEntidade?> ObterPorCodigoConviteAsync(string codigo, CancellationToken cancellationToken) =>
         contexto.Set<BarbeariaEntidade>()
             .AsNoTracking()

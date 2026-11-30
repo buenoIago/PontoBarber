@@ -25,6 +25,11 @@ public interface IBarbeariaRepositorio
 
     Task<BarbeariaEntidade?> ObterPorIdAsync(Guid barbeariaId, CancellationToken cancellationToken);
 
+    /// <summary>Barbearias ativas, em ordem alfabética, para consulta pública.</summary>
+    Task<IReadOnlyList<BarbeariaEntidade>> ListarAtivasAsync(
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<BarbeariaEntidade>>([]);
+
     Task<BarbeariaEntidade?> ObterPorCodigoConviteAsync(string codigo, CancellationToken cancellationToken);
 
     Task AtualizarAsync(BarbeariaEntidade barbearia, CancellationToken cancellationToken);

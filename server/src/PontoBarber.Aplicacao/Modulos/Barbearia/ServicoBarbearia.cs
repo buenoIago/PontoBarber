@@ -74,6 +74,35 @@ public sealed class ServicoBarbearia(
         return ParaResponse(barbearia);
     }
 
+    /// <summary>
+    /// Lista barbearias ativas que possuem ao menos um profissional com vínculo
+    /// ativo — condição mínima para receber agendamentos. Não exige vínculo do
+    /// solicitante e devolve somente dados públicos de contato/localização.
+    /// </summary>
+    public async Task<IReadOnlyList<BarbeariaDisponivelResponse>> ListarDisponiveisAsync(
+        CancellationToken cancellationToken)
+    {
+        var ativas = await repositorio.ListarAtivasAsync(cancellationToken);
+        var disponiveis = new List<BarbeariaDisponivelResponse>();
+
+        foreach (var barbearia in ativas)
+        {
+            var vinculos = await profissionais.ListarProfissionaisAsync(
+                barbearia.Id, cancellationToken);
+            if (!vinculos.Any(item => item.Vinculo.Situacao == StatusVinculo.Ativo))
+                continue;
+
+            disponiveis.Add(new BarbeariaDisponivelResponse(
+                barbearia.Id,
+                barbearia.Nome,
+                barbearia.Cidade,
+                barbearia.Endereco,
+                barbearia.TelefoneComercial));
+        }
+
+        return disponiveis;
+    }
+
     public async Task<BarbeariaResponse> ObterAsync(
         Guid barbeariaId,
         string usuarioId,
