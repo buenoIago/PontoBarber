@@ -321,6 +321,15 @@ export class AgendamentosService {
     this.sucessoState.set(null);
   }
 
+  /** Remove dados de uma consulta anterior ao trocar de barbearia. */
+  limparFluxoPublico(): void {
+    this.servicosState.set([]);
+    this.slotsState.set([]);
+    this.detalheState.set(null);
+    this.detalheIdState.set(null);
+    this.limparMensagens();
+  }
+
   private executar<T>(operacao: () => Observable<T>, concluido: (resposta: T) => void): void {
     this.erroState.set(null);
     this.carregandoState.set(true);

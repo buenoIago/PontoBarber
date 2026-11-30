@@ -38,6 +38,7 @@ describe('CatalogoServicos', () => {
             criar: vi.fn(),
             atualizar: vi.fn(),
             remover: vi.fn(),
+            limpar: vi.fn(),
             limparErro: vi.fn(),
           },
         },
@@ -46,9 +47,16 @@ describe('CatalogoServicos', () => {
           useValue: {
             barbeariaId: signal('b1'),
             barbearia,
+            dadosPublicos: signal(null),
             carregando: signal(false),
             erro: signal(null),
+            disponiveis: signal([]),
             selecionar: vi.fn(),
+            listarDisponiveis: vi.fn(),
+            limparSelecaoPublica: vi.fn(),
+            obterDadosAgendamentoPublico: vi.fn((id: string, concluido?: () => void) =>
+              concluido?.(),
+            ),
           },
         },
         {
@@ -67,7 +75,7 @@ describe('CatalogoServicos', () => {
     const elemento = await criar('Customer', null);
 
     expect(elemento.textContent).toContain('Corte');
-    expect(elemento.querySelector('table')).not.toBeNull();
+    expect(elemento.querySelector('.pb-catalogo-servicos')).not.toBeNull();
     expect(elemento.textContent).not.toContain('Novo serviço');
     expect(elemento.textContent).not.toContain('Editar');
     expect(elemento.textContent).not.toContain('Remover');
@@ -89,18 +97,19 @@ describe('CatalogoServicos', () => {
     expect(elemento.textContent).toContain('Editar valores');
   });
 
-  it('should select a barbearia only when an id is typed', async () => {
+  it('should validate the selected barbearia from the list', async () => {
     await criar('Professional', 'ABC23456');
     const componente = fixture.componentInstance;
-    const selecionar = vi.mocked(TestBed.inject(BarbeariaService).selecionar);
+    const servico = TestBed.inject(BarbeariaService);
+    const validar = vi.mocked(servico.obterDadosAgendamentoPublico);
+    const limpar = vi.mocked(servico.limparSelecaoPublica);
+    validar.mockClear();
+    limpar.mockClear();
 
-    componente.idInformado.set('  ');
-    componente.selecionar();
-    expect(selecionar).not.toHaveBeenCalled();
+    componente.selecionarDaLista('b2');
 
-    componente.idInformado.set(' b2 ');
-    componente.selecionar();
-    expect(selecionar).toHaveBeenCalledWith('b2');
+    expect(limpar).toHaveBeenCalledTimes(1);
+    expect(validar).toHaveBeenCalledWith('b2', undefined, expect.any(Function));
   });
 
   it('should reload the catalog when requested', async () => {

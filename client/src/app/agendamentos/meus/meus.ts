@@ -2,14 +2,13 @@ import { ChangeDetectionStrategy, Component, inject, OnInit, output } from '@ang
 
 import { BarbeariaService } from '../../barbearia/barbearia.service';
 import { Button } from '../../shared/ui/button/button';
-import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { Table } from '../../shared/ui/table/table';
 import { type Agendamento } from '../agendamentos.models';
 import { AgendamentosService } from '../agendamentos.service';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, EmptyState, Table],
+  imports: [Button, Table],
   selector: 'app-meus-agendamentos',
   templateUrl: './meus.html',
 })
@@ -18,6 +17,7 @@ export class MeusAgendamentos implements OnInit {
   private readonly barbearias = inject(BarbeariaService);
 
   readonly detalheSolicitado = output<void>();
+  readonly novoAgendamento = output<void>();
   readonly agenda = this.servico.agenda;
   readonly carregando = this.servico.carregando;
   readonly erro = this.servico.erro;

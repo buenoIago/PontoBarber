@@ -1,7 +1,16 @@
-<section class="pb-internas mx-auto">
-  <header class="pb-pagina-cabecalho">
-    <h1 class="h3 mb-1">Catálogo de serviços</h1>
-    <p class="text-body-secondary mb-0">Serviços oferecidos pela barbearia.</p>
+<section class="pb-internas pb-cliente mx-auto">
+  <header class="pb-catalogo-cabecalho">
+    <div>
+      <p class="pb-catalogo-eyebrow mb-1">Serviços</p>
+      <h1 class="h3 mb-1">Catálogo de serviços</h1>
+      <p class="text-body-secondary mb-0">
+        @if (barbeariaId()) {
+          Serviços de {{ contextoBarbearia() }}
+        } @else {
+          Encontre uma barbearia e conheça os serviços oferecidos.
+        }
+      </p>
+    </div>
   </header>
 
   @if (erro()) {
@@ -13,37 +22,76 @@
   }
 
   @if (!barbeariaId()) {
-    <app-empty-state
-      class="pb-vazio"
-      titulo="Nenhuma barbearia selecionada"
-      descricao="Informe o identificador da barbearia para consultar o catálogo."
-    >
-      <form
-        class="mx-auto"
-        style="max-width: 24rem"
-        (submit)="selecionar(); $event.preventDefault()"
-      >
-        <app-form-field id="barbearia-id" rotulo="Identificador da barbearia" [obrigatorio]="true">
-          <input
-            id="barbearia-id"
-            class="form-control"
-            [value]="idInformado()"
-            (input)="idInformado.set($any($event.target).value)"
-            required
-          />
-        </app-form-field>
-        <app-button tipo="submit">Consultar catálogo</app-button>
-      </form>
-    </app-empty-state>
-  } @else {
-    <div class="pb-acoes d-flex justify-content-between">
-      <app-button variante="outline" tamanho="sm" (click)="recarregar()">
-        Atualizar lista
-      </app-button>
+    @if (erroBarbearia()) {
+      <div class="alert alert-danger mt-3" role="alert">{{ erroBarbearia() }}</div>
+    }
 
-      @if (eProprietario() && !criando()) {
-        <app-button tamanho="sm" (click)="iniciarCriacao()">Novo serviço</app-button>
-      }
+    <div class="pb-catalogo-busca input-group input-group-lg mt-4">
+      <span class="input-group-text" aria-hidden="true"><i class="bi bi-scissors"></i></span>
+      <input
+        id="pesquisa-barbearia-catalogo"
+        class="form-control"
+        type="search"
+        aria-label="Buscar barbearia por nome"
+        placeholder="Buscar barbearia por nome"
+        [value]="termo()"
+        (input)="termo.set($any($event.target).value)"
+      />
+    </div>
+
+    <div class="pb-cliente-secao-titulo">
+      <h2 class="h5 mb-0">Barbearias disponíveis</h2>
+      <span class="text-body-secondary">{{ filtrar().length }} opções</span>
+    </div>
+
+    @if (estadoLista(); as estado) {
+      <div class="pb-cliente-vazio" [attr.role]="carregando() ? 'status' : null">
+        <span class="pb-cliente-vazio-icone" aria-hidden="true"
+          ><i [class]="estado.icone"></i
+        ></span>
+        <h3 class="h6 mb-1">{{ estado.titulo }}</h3>
+        <p class="text-body-secondary mb-0">{{ estado.descricao }}</p>
+      </div>
+    } @else {
+      <ul class="pb-catalogo-grade list-unstyled mb-0">
+        @for (barbearia of filtrar(); track barbearia.id) {
+          <li>
+            <button
+              type="button"
+              class="pb-catalogo-opcao w-100 text-start"
+              (click)="selecionarDaLista(barbearia.id)"
+            >
+              <span class="pb-catalogo-icone" aria-hidden="true"><i class="bi bi-shop"></i></span>
+              <span class="pb-catalogo-info">
+                <span class="fw-semibold">{{ barbearia.nome }}</span>
+                <span class="text-body-secondary"
+                  >{{ barbearia.cidade }} · {{ barbearia.endereco }}</span
+                >
+              </span>
+              <span class="pb-cliente-opcao-acao"
+                >Ver serviços <i class="bi bi-arrow-right"></i
+              ></span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <div class="pb-catalogo-contexto mt-4">
+      <span class="pb-catalogo-contexto-titulo">Barbearia selecionada</span>
+      <span class="fw-semibold">{{ contextoBarbearia() }}</span>
+      <div class="pb-acoes d-flex flex-wrap gap-2">
+        <app-button variante="outline" tamanho="sm" (click)="recarregar()">
+          Atualizar lista
+        </app-button>
+        <app-button variante="outline" tamanho="sm" (click)="trocarBarbearia()">
+          Trocar barbearia
+        </app-button>
+
+        @if (eProprietario() && !criando()) {
+          <app-button tamanho="sm" (click)="iniciarCriacao()">Novo serviço</app-button>
+        }
+      </div>
     </div>
 
     @if (criando()) {
@@ -101,127 +149,161 @@
     }
 
     @if (carregando()) {
-      <p class="text-body-secondary mt-4" role="status">Carregando serviços...</p>
+      <div class="pb-cliente-vazio" role="status">
+        <span class="pb-cliente-vazio-icone" aria-hidden="true"
+          ><i class="bi bi-scissors"></i
+        ></span>
+        <h2 class="h6 mb-1">Carregando serviços...</h2>
+        <p class="text-body-secondary mb-0">Buscando os serviços disponíveis.</p>
+      </div>
     } @else if (servicosDaBarbearia().length === 0) {
-      <app-empty-state
-        class="pb-vazio"
-        titulo="Nenhum serviço cadastrado"
-        descricao="Os serviços do catálogo aparecerão aqui."
-      />
+      <div class="pb-cliente-vazio">
+        <span class="pb-cliente-vazio-icone" aria-hidden="true"
+          ><i class="bi bi-scissors"></i
+        ></span>
+        <h2 class="h6 mb-1">Nenhum serviço cadastrado</h2>
+        <p class="text-body-secondary mb-0">
+          Esta barbearia ainda não disponibilizou serviços. Volte em breve.
+        </p>
+      </div>
     } @else {
-      <app-table class="pb-tabela" legenda="Serviços da barbearia">
-        <thead>
-          <tr>
-            <th scope="col">Nome</th>
-            <th scope="col">Duração / preço</th>
-            <th scope="col">Situação</th>
-            @if (!eCliente()) {
-              <th scope="col">Ações</th>
-            }
-          </tr>
-        </thead>
-        <tbody>
+      @if (eCliente()) {
+        <ul class="pb-catalogo-servicos list-unstyled mb-0">
           @for (servico of servicosDaBarbearia(); track servico.id) {
+            <li class="pb-cliente-servico">
+              <div class="pb-servico-topo">
+                <h2 class="h6 mb-0">{{ servico.nome }}</h2>
+                <span class="pb-servico-preco">{{ precoTexto(servico) }}</span>
+              </div>
+              <div class="pb-servico-meta">
+                <span
+                  ><i class="bi bi-clock" aria-hidden="true"></i>
+                  {{ servico.duracaoMinutos }} min</span
+                >
+                <span class="pb-servico-estado">{{ servico.ativo ? 'Ativo' : 'Inativo' }}</span>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <app-table class="pb-tabela" legenda="Serviços da barbearia">
+          <thead>
             <tr>
-              <td>{{ servico.nome }}</td>
-              <td>{{ servico.duracaoMinutos }} min · {{ precoTexto(servico) }}</td>
-              <td>
-                <span class="pb-estado" [class.pb-estado--ativo]="servico.ativo">{{
-                  servico.ativo ? 'Ativo' : 'Inativo'
-                }}</span>
-              </td>
+              <th scope="col">Nome</th>
+              <th scope="col">Duração / preço</th>
+              <th scope="col">Situação</th>
               @if (!eCliente()) {
+                <th scope="col">Ações</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (servico of servicosDaBarbearia(); track servico.id) {
+              <tr>
+                <td>{{ servico.nome }}</td>
+                <td>{{ servico.duracaoMinutos }} min · {{ precoTexto(servico) }}</td>
                 <td>
-                  @if (editandoId() === servico.id) {
-                    <form
-                      class="d-flex flex-wrap gap-2 align-items-end"
-                      (submit)="salvar(); $event.preventDefault()"
-                    >
-                      @if (eProprietario()) {
+                  <span class="pb-estado" [class.pb-estado--ativo]="servico.ativo">{{
+                    servico.ativo ? 'Ativo' : 'Inativo'
+                  }}</span>
+                </td>
+                @if (!eCliente()) {
+                  <td>
+                    @if (editandoId() === servico.id) {
+                      <form
+                        class="d-flex flex-wrap gap-2 align-items-end"
+                        (submit)="salvar(); $event.preventDefault()"
+                      >
+                        @if (eProprietario()) {
+                          <app-form-field
+                            [id]="'editar-servico-nome-' + servico.id"
+                            rotulo="Nome"
+                            [obrigatorio]="true"
+                          >
+                            <input
+                              [id]="'editar-servico-nome-' + servico.id"
+                              class="form-control"
+                              [value]="nome()"
+                              (input)="nome.set($any($event.target).value)"
+                              required
+                            />
+                          </app-form-field>
+                        }
                         <app-form-field
-                          [id]="'editar-servico-nome-' + servico.id"
-                          rotulo="Nome"
+                          [id]="'editar-servico-duracao-' + servico.id"
+                          rotulo="Duração"
                           [obrigatorio]="true"
                         >
                           <input
-                            [id]="'editar-servico-nome-' + servico.id"
+                            [id]="'editar-servico-duracao-' + servico.id"
+                            type="number"
+                            min="1"
                             class="form-control"
-                            [value]="nome()"
-                            (input)="nome.set($any($event.target).value)"
+                            [value]="duracao()"
+                            (input)="duracao.set(+$any($event.target).value)"
                             required
                           />
                         </app-form-field>
-                      }
-                      <app-form-field
-                        [id]="'editar-servico-duracao-' + servico.id"
-                        rotulo="Duração"
-                        [obrigatorio]="true"
-                      >
-                        <input
-                          [id]="'editar-servico-duracao-' + servico.id"
-                          type="number"
-                          min="1"
-                          class="form-control"
-                          [value]="duracao()"
-                          (input)="duracao.set(+$any($event.target).value)"
-                          required
-                        />
-                      </app-form-field>
-                      <app-form-field
-                        [id]="'editar-servico-preco-' + servico.id"
-                        rotulo="Preço"
-                        [obrigatorio]="true"
-                      >
-                        <input
-                          [id]="'editar-servico-preco-' + servico.id"
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          class="form-control"
-                          [value]="preco()"
-                          (input)="preco.set(+$any($event.target).value)"
-                          required
-                        />
-                      </app-form-field>
-                      @if (eProprietario()) {
                         <app-form-field
-                          [id]="'editar-servico-ativo-' + servico.id"
-                          rotulo="Disponível"
+                          [id]="'editar-servico-preco-' + servico.id"
+                          rotulo="Preço"
+                          [obrigatorio]="true"
                         >
                           <input
-                            [id]="'editar-servico-ativo-' + servico.id"
-                            type="checkbox"
-                            class="form-check-input"
-                            [checked]="ativo()"
-                            (change)="ativo.set($any($event.target).checked)"
+                            [id]="'editar-servico-preco-' + servico.id"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            class="form-control"
+                            [value]="preco()"
+                            (input)="preco.set(+$any($event.target).value)"
+                            required
                           />
                         </app-form-field>
-                      }
-                      <app-button tipo="submit" tamanho="sm" [desabilitado]="carregando()">
-                        Salvar
-                      </app-button>
-                      <app-button variante="outline" tamanho="sm" (click)="cancelar()">
-                        Cancelar
-                      </app-button>
-                    </form>
-                  } @else {
-                    <div class="pb-acoes d-flex flex-wrap gap-2">
-                      <app-button variante="outline" tamanho="sm" (click)="iniciarEdicao(servico)">
-                        {{ eBarbeiro() ? 'Editar valores' : 'Editar' }}
-                      </app-button>
-                      @if (eProprietario() && servico.ativo) {
-                        <app-button variante="secondary" tamanho="sm" (click)="remover(servico)">
-                          Remover
+                        @if (eProprietario()) {
+                          <app-form-field
+                            [id]="'editar-servico-ativo-' + servico.id"
+                            rotulo="Disponível"
+                          >
+                            <input
+                              [id]="'editar-servico-ativo-' + servico.id"
+                              type="checkbox"
+                              class="form-check-input"
+                              [checked]="ativo()"
+                              (change)="ativo.set($any($event.target).checked)"
+                            />
+                          </app-form-field>
+                        }
+                        <app-button tipo="submit" tamanho="sm" [desabilitado]="carregando()">
+                          Salvar
                         </app-button>
-                      }
-                    </div>
-                  }
-                </td>
-              }
-            </tr>
-          }
-        </tbody>
-      </app-table>
+                        <app-button variante="outline" tamanho="sm" (click)="cancelar()">
+                          Cancelar
+                        </app-button>
+                      </form>
+                    } @else {
+                      <div class="pb-acoes d-flex flex-wrap gap-2">
+                        <app-button
+                          variante="outline"
+                          tamanho="sm"
+                          (click)="iniciarEdicao(servico)"
+                        >
+                          {{ eBarbeiro() ? 'Editar valores' : 'Editar' }}
+                        </app-button>
+                        @if (eProprietario() && servico.ativo) {
+                          <app-button variante="secondary" tamanho="sm" (click)="remover(servico)">
+                            Remover
+                          </app-button>
+                        }
+                      </div>
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </app-table>
+      }
     }
   }
 </section>

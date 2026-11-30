@@ -8,10 +8,19 @@
   @if (carregando()) {
     <p role="status">Carregando agendamentos...</p>
   } @else if (agenda().length === 0) {
-    <app-empty-state
-      titulo="Nenhum agendamento"
-      descricao="Você ainda não possui agendamentos neste período."
-    />
+    <div class="pb-cliente-vazio card border bg-white">
+      <div class="card-body text-center">
+        <span class="pb-cliente-vazio-icone" aria-hidden="true"
+          ><i class="bi bi-calendar2-plus"></i
+        ></span>
+        <h2 class="h5 mb-2">Seu próximo horário começa aqui</h2>
+        <p class="text-body-secondary mb-4">
+          Você ainda não possui agendamentos neste período. Encontre uma barbearia e escolha o
+          melhor horário para você.
+        </p>
+        <app-button (click)="novoAgendamento.emit()">Novo agendamento</app-button>
+      </div>
+    </div>
   } @else {
     <app-table legenda="Agendamentos dos próximos 30 dias">
       <thead>

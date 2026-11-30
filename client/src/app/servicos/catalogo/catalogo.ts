@@ -9,8 +9,8 @@ import {
 
 import { AuthService } from '../../auth/auth.service';
 import { BarbeariaService } from '../../barbearia/barbearia.service';
+import { type BarbeariaDisponivel } from '../../barbearia/barbearia.models';
 import { Button } from '../../shared/ui/button/button';
-import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { FormField } from '../../shared/ui/form-field/form-field';
 import { Table } from '../../shared/ui/table/table';
 import { type Servico } from '../servicos.models';
@@ -18,7 +18,7 @@ import { ServicosService } from '../servicos.service';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, EmptyState, FormField, Table],
+  imports: [Button, FormField, Table],
   selector: 'app-catalogo-servicos',
   templateUrl: './catalogo.html',
 })
@@ -31,13 +31,57 @@ export class CatalogoServicos {
   readonly barbearia = this.barbearias.barbearia;
   readonly servicosDaBarbearia = this.servicos.servicos;
   readonly carregando = this.servicos.carregando;
-  readonly erro = this.servicos.erro;
+  readonly erro = computed(() => this.servicos.erro() ?? this.barbearias.erro());
 
   readonly eCliente = computed(() => this.auth.conta()?.tipo === 'Customer');
   readonly eProprietario = computed(
     () => !this.eCliente() && this.barbearia()?.codigoConvite != null,
   );
   readonly eBarbeiro = computed(() => !this.eCliente() && !this.eProprietario());
+
+  readonly disponiveis = this.barbearias.disponiveis;
+  readonly termo = signal('');
+  readonly erroBarbearia = signal<string | null>(null);
+  readonly semBarbearias = computed(() => !this.carregando() && this.disponiveis().length === 0);
+  readonly semResultados = computed(
+    () => !this.carregando() && this.disponiveis().length > 0 && this.filtrar().length === 0,
+  );
+
+  readonly contextoBarbearia = computed(
+    () =>
+      this.barbearia()?.nome ??
+      this.barbearias.dadosPublicos()?.nomeBarbearia ??
+      'Barbearia selecionada',
+  );
+
+  readonly estadoLista = computed(() => {
+    if (this.carregando())
+      return {
+        icone: 'bi bi-hourglass-split',
+        titulo: 'Carregando barbearias...',
+        descricao: 'Buscando as opções disponíveis para você.',
+      };
+    if (this.semBarbearias())
+      return {
+        icone: 'bi bi-shop',
+        titulo: 'Nenhuma barbearia cadastrada',
+        descricao: 'Assim que uma barbearia estiver disponível, seus serviços aparecerão aqui.',
+      };
+    if (this.semResultados())
+      return {
+        icone: 'bi bi-search',
+        titulo: 'Nenhum resultado para a pesquisa',
+        descricao: 'Tente outro nome ou limpe o campo de busca.',
+      };
+    return null;
+  });
+
+  filtrar(): BarbeariaDisponivel[] {
+    const filtro = this.termo().trim().toLocaleLowerCase('pt-BR');
+    return this.disponiveis().filter((barbearia) =>
+      barbearia.nome.toLocaleLowerCase('pt-BR').includes(filtro),
+    );
+  }
 
   readonly sucesso = signal<string | null>(null);
   readonly criando = signal(false);
@@ -46,21 +90,41 @@ export class CatalogoServicos {
   readonly duracao = signal(0);
   readonly preco = signal(0);
   readonly ativo = signal(true);
-  readonly idInformado = signal('');
-
   constructor() {
+    effect(() => {
+      if (this.eCliente()) this.barbearias.listarDisponiveis();
+    });
     effect(() => {
       const barbeariaId = this.barbeariaId();
       if (barbeariaId) this.servicos.listar(barbeariaId);
     });
   }
 
-  selecionar(): void {
-    const id = this.idInformado().trim();
-    if (!id) return;
+  selecionarDaLista(id: string): void {
+    this.validar(id);
+  }
 
+  trocarBarbearia(): void {
+    this.barbearias.limparSelecaoPublica();
+    this.servicos.limpar();
+    this.limparFormulario();
     this.sucesso.set(null);
-    this.barbearias.selecionar(id);
+    this.erroBarbearia.set(null);
+    this.barbearias.listarDisponiveis();
+  }
+
+  private validar(id: string): void {
+    this.barbearias.limparSelecaoPublica();
+    this.servicos.limpar();
+    this.limparFormulario();
+    this.sucesso.set(null);
+    this.erroBarbearia.set(null);
+
+    this.barbearias.obterDadosAgendamentoPublico(id, undefined, () =>
+      this.erroBarbearia.set(
+        'Não encontramos essa barbearia. Confira o nome ou escolha uma das opções disponíveis.',
+      ),
+    );
   }
 
   recarregar(): void {

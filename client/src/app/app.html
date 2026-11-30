@@ -235,7 +235,10 @@
           <app-agendamento-publico />
         }
         @case ('meus') {
-          <app-meus-agendamentos (detalheSolicitado)="abrirDetalheDosMeus()" />
+          <app-meus-agendamentos
+            (detalheSolicitado)="abrirDetalheDosMeus()"
+            (novoAgendamento)="abrirAgendar()"
+          />
         }
         @case ('detalhe') {
           <app-detalhe-agendamento (voltar)="voltarDeDetalhe()" />

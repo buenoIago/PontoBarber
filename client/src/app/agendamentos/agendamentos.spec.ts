@@ -103,9 +103,12 @@ describe('Telas de agendamento', () => {
             }),
             carregando: signal(false),
             erro: signal(null),
+            disponiveis: signal([]),
             selecionar: vi.fn(),
             obter: vi.fn(),
             obterDadosAgendamentoPublico: vi.fn(),
+            listarDisponiveis: vi.fn(),
+            limparSelecaoPublica: vi.fn(),
             listarProfissionais: vi.fn(),
           },
         },
@@ -139,6 +142,7 @@ describe('Telas de agendamento', () => {
             consultarSlots: vi.fn(),
             confirmar: vi.fn(),
             limparMensagens: vi.fn(),
+            limparFluxoPublico: vi.fn(),
           },
         },
       ],
@@ -170,7 +174,9 @@ describe('Telas de agendamento', () => {
     const fixture = TestBed.createComponent(AgendamentoPublico);
     await fixture.whenStable();
     const elemento = fixture.nativeElement as HTMLElement;
-    const botao = elemento.querySelector<HTMLButtonElement>('app-button button')!;
+    const botao = [...elemento.querySelectorAll<HTMLButtonElement>('app-button button')].find(
+      (item) => item.textContent?.includes('Confirmar agendamento'),
+    )!;
 
     expect(botao.disabled).toBe(true);
   });

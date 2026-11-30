@@ -81,6 +81,22 @@ async function preparar(page: Page, conta: typeof contaProprietario, modo: Modo)
     return rota.continue();
   });
 
+  await page.route('**/api/v1/barbearias/disponiveis', (rota) =>
+    rota.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([
+        {
+          id: 'b1',
+          nome: 'Barbearia E2E',
+          cidade: 'São Paulo',
+          endereco: 'Rua Central, 100',
+          telefoneComercial: '(11) 99999-9999',
+        },
+      ]),
+    }),
+  );
+
   await page.route('**/api/v1/barbearias/entrar', (rota) =>
     rota.fulfill({
       status: 200,
@@ -205,6 +221,8 @@ async function preparar(page: Page, conta: typeof contaProprietario, modo: Modo)
   );
 
   await page.goto('/');
+  const menu = page.getByRole('button', { name: 'Abrir menu' });
+  if (await menu.isVisible()) await menu.click();
   if (modo === 'criar') {
     await page.getByRole('button', { name: 'Criar barbearia' }).click();
     await page.locator('input#barbearia-nome').fill('Barbearia E2E');
@@ -221,8 +239,7 @@ async function preparar(page: Page, conta: typeof contaProprietario, modo: Modo)
     await expect(page.getByText('Você entrou na barbearia com o cargo Barbeiro.')).toBeVisible();
   } else {
     await page.getByRole('button', { name: 'Agendar', exact: true }).click();
-    await page.locator('input#barbearia-agendamento').fill('b1');
-    await page.getByRole('button', { name: 'Consultar barbearia' }).click();
+    await page.getByRole('button', { name: /Barbearia E2E/ }).click();
     await expect(page.locator('select#servico-agendamento')).toBeVisible();
   }
 }
@@ -307,4 +324,95 @@ test('axe não encontra violações críticas na agenda', async ({ page }) => {
     .analyze();
   const criticas = resultados.violations.filter((violacao) => violacao.impact === 'critical');
   expect(criticas, criticas.map((violacao) => violacao.help).join('; ')).toEqual([]);
+});
+
+test('fluxo do cliente não possui rolagem horizontal em viewport móvel', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await preparar(page, contaCliente, 'publico');
+
+  const larguras = await page.evaluate(() => ({
+    documento: document.documentElement.scrollWidth,
+    janela: window.innerWidth,
+  }));
+  expect(larguras.documento).toBeLessThanOrEqual(larguras.janela);
+  await expect(page.getByRole('button', { name: 'Confirmar agendamento' })).toBeVisible();
+});
+
+test('cliente seleciona barbearia pela listagem e filtra pelo nome', async ({ page }) => {
+  await preparar(page, contaCliente, 'publico');
+  await page.getByRole('button', { name: 'Trocar barbearia' }).click();
+
+  await expect(page.getByRole('button', { name: /Barbearia E2E/ })).toBeVisible();
+  await page.locator('input#pesquisa-barbearia-agendamento').fill('nãoexiste');
+  await expect(page.getByText('Nenhum resultado para a pesquisa')).toBeVisible();
+
+  await page.locator('input#pesquisa-barbearia-agendamento').fill('E2E');
+  await page.getByRole('button', { name: /Barbearia E2E/ }).click();
+  await expect(page.locator('select#servico-agendamento')).toBeVisible();
+});
+
+test('cliente vê estados vazio e de erro na listagem de barbearias', async ({ page }) => {
+  await preparar(page, contaCliente, 'publico');
+
+  await page.route('**/api/v1/barbearias/disponiveis', (rota) =>
+    rota.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+  );
+  await page.getByRole('button', { name: 'Trocar barbearia' }).click();
+  await expect(page.getByText('Nenhuma barbearia cadastrada')).toBeVisible();
+
+  await page.route('**/api/v1/barbearias/disponiveis', (rota) =>
+    rota.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([
+        {
+          id: 'b1',
+          nome: 'Barbearia E2E',
+          cidade: 'São Paulo',
+          endereco: 'Rua Central, 100',
+          telefoneComercial: '(11) 99999-9999',
+        },
+      ]),
+    }),
+  );
+  await page.getByRole('button', { name: 'Serviços', exact: true }).click();
+  await page.getByRole('button', { name: 'Agendar', exact: true }).click();
+  await page.getByRole('button', { name: /Barbearia E2E/ }).click();
+  await expect(page.locator('select#servico-agendamento')).toBeVisible();
+
+  await page.route('**/api/v1/barbearias/disponiveis', (rota) =>
+    rota.fulfill({
+      status: 500,
+      contentType: 'application/problem+json',
+      body: JSON.stringify({ code: 'internal.error', detail: 'Falha fictícia.' }),
+    }),
+  );
+  await page.getByRole('button', { name: 'Trocar barbearia' }).click();
+  await expect(page.getByRole('alert')).toContainText('Ocorreu um erro inesperado');
+});
+
+test('seleção de barbearia inválida interrompe o fluxo e limpa a seleção anterior', async ({
+  page,
+}) => {
+  await preparar(page, contaCliente, 'publico');
+  await expect(page.locator('select#servico-agendamento')).toBeVisible();
+
+  await page.route('**/api/v1/barbearias/b1/agendamento-publico', (rota) =>
+    rota.fulfill({
+      status: 404,
+      contentType: 'application/problem+json',
+      body: JSON.stringify({ code: 'not_found', detail: 'Não encontrada.' }),
+    }),
+  );
+
+  await page.getByRole('button', { name: 'Trocar barbearia' }).click();
+  await page.getByRole('button', { name: /Barbearia E2E/ }).click();
+
+  await expect(
+    page.getByText(
+      'Não encontramos essa barbearia. Confira o nome ou escolha uma das opções disponíveis.',
+    ),
+  ).toBeVisible();
+  await expect(page.locator('select#servico-agendamento')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Barbearias disponíveis' })).toBeVisible();
 });

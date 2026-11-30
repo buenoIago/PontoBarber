@@ -22,6 +22,15 @@ export interface CriarBarbearia {
   fusoHorarioId: string;
 }
 
+/** Barbearia disponível para consulta pública, sem dados de gestão. */
+export interface BarbeariaDisponivel {
+  id: string;
+  nome: string;
+  cidade: string;
+  endereco: string;
+  telefoneComercial: string;
+}
+
 export interface Profissional {
   id: string;
   nomeCompleto: string;

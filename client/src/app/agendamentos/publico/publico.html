@@ -1,98 +1,170 @@
-<section class="mx-auto" style="max-width: 40rem">
-  <h1 class="h3">Agendar horário</h1>
-  <p class="text-body-secondary">Fuso da barbearia: {{ fuso() }}</p>
+<section class="pb-cliente mx-auto">
+  <header class="pb-cliente-hero">
+    <div>
+      <span class="pb-cliente-passo">1 de 2 · Escolha a barbearia</span>
+      <h1 class="h3 mb-1">Agendar horário</h1>
+      <p class="mb-0">
+        @if (barbeariaId()) {
+          {{ nomeBarbearia() }} · agora escolha o melhor horário para você.
+        } @else {
+          Encontre uma barbearia e reserve seu horário em poucos passos.
+        }
+      </p>
+    </div>
+    @if (barbeariaId()) {
+      <app-button variante="outline" tamanho="sm" (click)="trocarBarbearia()">
+        Trocar barbearia
+      </app-button>
+    }
+  </header>
 
   @if (erro()) {
-    <div class="alert alert-danger" role="alert">{{ erro() }}</div>
+    <div class="alert alert-danger mt-3" role="alert">{{ erro() }}</div>
+  }
+  @if (erroBarbearia()) {
+    <div class="alert alert-danger mt-3" role="alert">{{ erroBarbearia() }}</div>
   }
   @if (sucesso()) {
-    <div class="alert alert-success" role="status">{{ sucesso() }}</div>
+    <div class="alert alert-success mt-3" role="status">{{ sucesso() }}</div>
   }
 
   @if (!barbeariaId()) {
-    <app-form-field
-      id="barbearia-agendamento"
-      rotulo="Identificador da barbearia"
-      [obrigatorio]="true"
-    >
+    <div class="input-group input-group-lg pb-cliente-busca mt-4">
+      <span class="input-group-text" aria-hidden="true"><i class="bi bi-search"></i></span>
       <input
-        id="barbearia-agendamento"
+        id="pesquisa-barbearia-agendamento"
         class="form-control"
-        [value]="idBarbeariaInformado()"
-        (input)="idBarbeariaInformado.set($any($event.target).value)"
-        required
+        type="search"
+        aria-label="Buscar barbearia por nome"
+        placeholder="Buscar barbearia por nome"
+        [value]="termo()"
+        (input)="termo.set($any($event.target).value)"
       />
-    </app-form-field>
-    <app-button (click)="selecionarBarbearia()">Consultar barbearia</app-button>
+    </div>
+
+    <div class="pb-cliente-secao-titulo">
+      <h2 class="h5 mb-0">Barbearias disponíveis</h2>
+      <span class="text-body-secondary">{{ filtrar().length }} opções</span>
+    </div>
+
+    @if (estadoLista(); as estado) {
+      <div class="pb-cliente-vazio" [attr.role]="carregando() ? 'status' : null">
+        <span class="pb-cliente-vazio-icone" aria-hidden="true"
+          ><i [class]="estado.icone"></i
+        ></span>
+        <h3 class="h6 mb-1">{{ estado.titulo }}</h3>
+        <p class="text-body-secondary mb-0">{{ estado.descricao }}</p>
+      </div>
+    } @else {
+      <ul class="pb-cliente-grade list-unstyled mb-0">
+        @for (barbearia of filtrar(); track barbearia.id) {
+          <li>
+            <button
+              type="button"
+              class="pb-cliente-opcao w-100 text-start"
+              (click)="selecionarDaLista(barbearia.id)"
+            >
+              <span class="pb-cliente-opcao-titulo">{{ barbearia.nome }}</span>
+              <span class="text-body-secondary"
+                >{{ barbearia.cidade }} · {{ barbearia.endereco }}</span
+              >
+              <span class="pb-cliente-opcao-acao"
+                >Selecionar <i class="bi bi-arrow-right"></i
+              ></span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
   } @else {
-    <app-form-field id="servico-agendamento" rotulo="Serviço" [obrigatorio]="true">
-      <select
-        id="servico-agendamento"
-        class="form-select"
-        [value]="servicoId()"
-        (change)="servicoId.set($any($event.target).value); consultar()"
-        required
-      >
-        <option value="">Selecione</option>
-        @for (servico of servicos(); track servico.id) {
-          <option [value]="servico.id">{{ servico.nome }}</option>
-        }
-      </select>
-    </app-form-field>
+    <div class="pb-cliente-etapa mt-4">
+      <div class="pb-cliente-etapa-titulo">
+        <span class="pb-cliente-passo pb-cliente-passo--claro">2 de 2 · Detalhes do horário</span>
+        <h2 class="h5 mb-1">Serviço, profissional e data</h2>
+      </div>
+      <div class="pb-cliente-formulario">
+        <app-form-field id="servico-agendamento" rotulo="Serviço" [obrigatorio]="true">
+          <select
+            id="servico-agendamento"
+            class="form-select"
+            [value]="servicoId()"
+            (change)="servicoId.set($any($event.target).value); consultar()"
+            required
+          >
+            <option value="">Selecione</option>
+            @for (servico of servicos(); track servico.id) {
+              <option [value]="servico.id">{{ servico.nome }}</option>
+            }
+          </select>
+        </app-form-field>
 
-    <app-form-field id="profissional-agendamento" rotulo="Profissional" [obrigatorio]="true">
-      <select
-        id="profissional-agendamento"
-        class="form-select"
-        [value]="profissionalId()"
-        (change)="profissionalId.set($any($event.target).value); consultar()"
-        required
-      >
-        <option value="">Selecione</option>
-        @for (profissional of profissionais(); track profissional.id) {
-          <option [value]="profissional.id">{{ profissional.nomeCompleto }}</option>
-        }
-      </select>
-    </app-form-field>
+        <app-form-field id="profissional-agendamento" rotulo="Profissional" [obrigatorio]="true">
+          <select
+            id="profissional-agendamento"
+            class="form-select"
+            [value]="profissionalId()"
+            (change)="profissionalId.set($any($event.target).value); consultar()"
+            required
+          >
+            <option value="">Selecione</option>
+            @for (profissional of profissionais(); track profissional.id) {
+              <option [value]="profissional.id">{{ profissional.nomeCompleto }}</option>
+            }
+          </select>
+        </app-form-field>
 
-    <app-form-field id="data-agendamento" rotulo="Data" [obrigatorio]="true">
-      <input
-        id="data-agendamento"
-        type="date"
-        class="form-control"
-        [value]="data()"
-        (change)="selecionarData($any($event.target).value)"
-        required
-      />
-    </app-form-field>
+        <app-form-field id="data-agendamento" rotulo="Data" [obrigatorio]="true">
+          <input
+            id="data-agendamento"
+            type="date"
+            class="form-control"
+            [value]="data()"
+            (change)="selecionarData($any($event.target).value)"
+            required
+          />
+        </app-form-field>
 
-    <app-form-field id="horario-agendamento" rotulo="Horário disponível" [obrigatorio]="true">
-      <select
-        id="horario-agendamento"
-        class="form-select"
-        [value]="horario()"
-        (change)="horario.set($any($event.target).value)"
-        required
-      >
-        <option value="">Selecione</option>
-        @for (slot of slots(); track slot.startsAtUtc) {
-          <option [value]="slot.startsAtUtc">{{ formatar(slot.startsAtUtc) }}</option>
-        }
-      </select>
-    </app-form-field>
+        <app-form-field id="horario-agendamento" rotulo="Horário disponível" [obrigatorio]="true">
+          @if (slots().length === 0) {
+            <p class="form-text">Escolha serviço, profissional e data para ver os horários.</p>
+          }
+          <select
+            id="horario-agendamento"
+            class="form-select"
+            [value]="horario()"
+            (change)="horario.set($any($event.target).value)"
+            required
+          >
+            <option value="">Selecione</option>
+            @for (slot of slots(); track slot.startsAtUtc) {
+              <option [value]="slot.startsAtUtc">{{ formatar(slot.startsAtUtc) }}</option>
+            }
+          </select>
+        </app-form-field>
+      </div>
+    </div>
 
-    <app-form-field id="observacoes-agendamento" rotulo="Observações (opcional)">
-      <textarea
-        id="observacoes-agendamento"
-        class="form-control"
-        maxlength="500"
-        [value]="observacoes()"
-        (input)="observacoes.set($any($event.target).value)"
-      ></textarea>
-    </app-form-field>
+    <div class="pb-cliente-etapa mt-3">
+      <div class="pb-cliente-etapa-titulo">
+        <h2 class="h5 mb-1">Observações</h2>
+        <p class="text-body-secondary mb-0">Opcional</p>
+      </div>
+      <app-form-field id="observacoes-agendamento" rotulo="Detalhes que deseja compartilhar">
+        <textarea
+          id="observacoes-agendamento"
+          class="form-control"
+          rows="3"
+          maxlength="500"
+          [value]="observacoes()"
+          (input)="observacoes.set($any($event.target).value)"
+        ></textarea>
+      </app-form-field>
+    </div>
 
-    <app-button (click)="confirmar()" [desabilitado]="carregando() || !horario()">
-      Confirmar agendamento
-    </app-button>
+    <div class="pb-cliente-acoes mt-4">
+      <app-button (click)="confirmar()" [desabilitado]="!podeConfirmar()">
+        Confirmar agendamento
+      </app-button>
+    </div>
   }
 </section>

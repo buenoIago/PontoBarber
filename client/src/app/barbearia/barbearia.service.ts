@@ -5,6 +5,7 @@ import { finalize, type Observable } from 'rxjs';
 import { ErroApi } from '../core/http/erro-api';
 import {
   type Barbearia,
+  type BarbeariaDisponivel,
   type CriarBarbearia,
   type DadosAgendamentoPublico,
   type Profissional,
@@ -22,6 +23,7 @@ export class BarbeariaService {
   private readonly vinculosDisponiveisState = signal<Vinculo[]>([]);
   private readonly profissionaisState = signal<Profissional[]>([]);
   private readonly dadosPublicosState = signal<DadosAgendamentoPublico | null>(null);
+  private readonly disponiveisState = signal<BarbeariaDisponivel[]>([]);
   private readonly carregandoState = signal(false);
   private readonly erroState = signal<string | null>(null);
 
@@ -31,6 +33,7 @@ export class BarbeariaService {
   readonly vinculosDisponiveis = this.vinculosDisponiveisState.asReadonly();
   readonly profissionais = this.profissionaisState.asReadonly();
   readonly dadosPublicos = this.dadosPublicosState.asReadonly();
+  readonly disponiveis = this.disponiveisState.asReadonly();
   readonly carregando = this.carregandoState.asReadonly();
   readonly erro = this.erroState.asReadonly();
 
@@ -103,8 +106,24 @@ export class BarbeariaService {
     );
   }
 
+  /** Lista de barbearias que podem receber agendamentos do cliente. */
+  listarDisponiveis(): void {
+    this.executar(
+      () =>
+        this.http.get<BarbeariaDisponivel[]>('/api/v1/barbearias/disponiveis', {
+          withCredentials: true,
+        }),
+      (resposta) => this.disponiveisState.set(resposta),
+      () => this.disponiveisState.set([]),
+    );
+  }
+
   /** Leitura permitida ao cliente autenticado para montar o agendamento. */
-  obterDadosAgendamentoPublico(barbeariaId: string): void {
+  obterDadosAgendamentoPublico(
+    barbeariaId: string,
+    concluido?: (resposta: DadosAgendamentoPublico) => void,
+    falha?: (mensagem: string) => void,
+  ): void {
     this.executar(
       () =>
         this.http.get<DadosAgendamentoPublico>(
@@ -114,8 +133,19 @@ export class BarbeariaService {
       (resposta) => {
         this.dadosPublicosState.set(resposta);
         this.barbeariaIdState.set(resposta.barbeariaId);
+        concluido?.(resposta);
       },
+      falha,
     );
+  }
+
+  /** Descarta qualquer seleção/consulta anterior antes de uma nova tentativa. */
+  limparSelecaoPublica(): void {
+    this.barbeariaIdState.set(null);
+    this.barbeariaState.set(null);
+    this.dadosPublicosState.set(null);
+    this.profissionaisState.set([]);
+    this.erroState.set(null);
   }
 
   listarProfissionais(barbeariaId = this.barbeariaIdState()): void {
@@ -164,6 +194,7 @@ export class BarbeariaService {
     this.vinculosDisponiveisState.set([]);
     this.profissionaisState.set([]);
     this.dadosPublicosState.set(null);
+    this.disponiveisState.set([]);
     this.erroState.set(null);
   }
 
@@ -171,7 +202,11 @@ export class BarbeariaService {
     this.erroState.set(null);
   }
 
-  private executar<T>(operacao: () => Observable<T>, sucesso: (resposta: T) => void): void {
+  private executar<T>(
+    operacao: () => Observable<T>,
+    sucesso: (resposta: T) => void,
+    falha?: (mensagem: string) => void,
+  ): void {
     this.erroState.set(null);
     this.carregandoState.set(true);
 
@@ -179,10 +214,12 @@ export class BarbeariaService {
       .pipe(finalize(() => this.carregandoState.set(false)))
       .subscribe({
         next: (resposta) => sucesso(resposta),
-        error: (erro: unknown) =>
-          this.erroState.set(
-            erro instanceof ErroApi ? erro.message : 'Não foi possível concluir a operação.',
-          ),
+        error: (erro: unknown) => {
+          const mensagem =
+            erro instanceof ErroApi ? erro.message : 'Não foi possível concluir a operação.';
+          this.erroState.set(mensagem);
+          falha?.(mensagem);
+        },
       });
   }
 }
