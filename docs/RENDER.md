@@ -128,8 +128,36 @@ e garanta TLS direto.
 
 A connection string deve usar o endpoint pooler e exigir SSL (detalhes em
 `docs/NEON.md`). A API não executa migrations na inicialização. A migration
-`20261125151645_InicialPostgreSQL` **já foi aplicada ao Neon**; não reaplique,
-não crie migrations novas e não altere o histórico.
+`20261125151645_InicialPostgreSQL` **já foi aplicada ao Neon**; não reaplique e
+não altere o histórico.
+
+A migration `20261130003623_PersistenciaChavesDataProtection` cria apenas a
+tabela `public."DataProtectionKeys"` e **ainda precisa ser aplicada manualmente
+ao Neon** antes da publicação. Não há mudança em tabelas existentes. Aplicação:
+
+```powershell
+$env:ConnectionStrings__DefaultConnection = '<string do pooler do Neon>'
+dotnet ef database update 20261130003623_PersistenciaChavesDataProtection `
+  --project server/src/PontoBarber.Infra/PontoBarber.Infra.csproj `
+  --startup-project server/src/PontoBarber.Api/PontoBarber.Api.csproj
+```
+
+### Chaves do Data Protection
+
+As chaves do ASP.NET Core Data Protection são persistidas na tabela
+`public."DataProtectionKeys"` via `PersistKeysToDbContext<ContextoPontoBarber>`
+com `SetApplicationName("PontoBarber")`. Assim, tokens antiforgery emitidos por
+uma instância continuam válidos após reinício ou em outra instância que use o
+mesmo banco. Nenhuma variável nova é necessária no Render: a já existente
+`ConnectionStrings__DefaultConnection` é reutilizada.
+
+**Proteção em repouso:** nesta etapa não foi configurado `ProtectKeysWithCertificate`.
+O XML das chaves fica armazenado sem criptografia adicional pela aplicação; a
+proteção depende do controle de acesso e da criptografia em repouso fornecidos
+pelo Neon. Portanto, o acesso ao banco deve ser restrito a roles estritamente
+necessárias, credenciais devem ser gerenciadas como segredos e dumps/backups
+devem ser tratados como material sensível. Se esse risco não for aceitável,
+configure um certificado e `ProtectKeysWithCertificate` em etapa posterior.
 
 ## 5. Health checks
 

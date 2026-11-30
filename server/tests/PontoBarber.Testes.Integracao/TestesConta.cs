@@ -34,7 +34,7 @@ public sealed class TestesConta
     [TestMethod]
     public async Task CadastroProfissional_ComConfirmacaoDivergente_Retorna400ComErroPorCampo()
     {
-        using var fabrica = new WebApplicationFactory<Program>();
+        using var fabrica = CriarFabricaComBanco();
         using var cliente = fabrica.CreateClient(_opcoesCliente);
 
         var resposta = await PostAsync(cliente, "/api/v1/auth/cadastro/profissional", new
@@ -77,7 +77,7 @@ public sealed class TestesConta
     [TestMethod]
     public async Task CadastroCliente_ComCamposVazios_Retorna400()
     {
-        using var fabrica = new WebApplicationFactory<Program>();
+        using var fabrica = CriarFabricaComBanco();
         using var cliente = fabrica.CreateClient(_opcoesCliente);
 
         var resposta = await PostAsync(cliente, "/api/v1/auth/cadastro/cliente", new

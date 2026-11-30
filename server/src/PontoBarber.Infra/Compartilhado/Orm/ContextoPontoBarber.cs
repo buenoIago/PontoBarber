@@ -1,4 +1,5 @@
 using System.Reflection;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -15,7 +16,7 @@ namespace PontoBarber.Infra.Compartilhado.Orm;
 /// </summary>
 public class ContextoPontoBarber(
     DbContextOptions<ContextoPontoBarber> options,
-    IContextoTenant contextoTenant) : IdentityDbContext<Usuario>(options)
+    IContextoTenant contextoTenant) : IdentityDbContext<Usuario>(options), IDataProtectionKeyContext
 {
     private static readonly MethodInfo _fabricaEntidades = typeof(ModelBuilder)
         .GetMethods(BindingFlags.Public | BindingFlags.Instance)
@@ -28,9 +29,14 @@ public class ContextoPontoBarber(
 
     private readonly IContextoTenant _contextoTenant = contextoTenant;
 
+    /// <summary>Chaves do Data Protection, compartilhadas entre instâncias da API.</summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.Entity<DataProtectionKey>().ToTable("DataProtectionKeys", "public");
 
         builder.ApplyConfigurationsFromAssembly(typeof(ContextoPontoBarber).Assembly);
         ConvencoesPersistencia.Aplicar(builder);

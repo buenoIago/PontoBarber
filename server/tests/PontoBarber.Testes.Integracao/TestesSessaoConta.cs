@@ -31,7 +31,7 @@ public sealed class TestesSessaoConta
     [TestMethod]
     public async Task Me_SemAutenticacao_Retorna401()
     {
-        using var fabrica = new WebApplicationFactory<Program>();
+        using var fabrica = CriarFabricaComBanco();
         using var cliente = fabrica.CreateClient(_opcoesCliente);
 
         Assert.AreEqual(HttpStatusCode.Unauthorized,
@@ -41,7 +41,7 @@ public sealed class TestesSessaoConta
     [TestMethod]
     public async Task PostSemAntiforgery_Retorna400()
     {
-        using var fabrica = new WebApplicationFactory<Program>();
+        using var fabrica = CriarFabricaComBanco();
         using var cliente = fabrica.CreateClient(_opcoesCliente);
 
         var resposta = await cliente.PostAsync(
@@ -55,7 +55,7 @@ public sealed class TestesSessaoConta
     [TestMethod]
     public async Task Antiforgery_EmiteCookieComNomeEsperado()
     {
-        using var fabrica = new WebApplicationFactory<Program>();
+        using var fabrica = CriarFabricaComBanco();
         using var cliente = fabrica.CreateClient(_opcoesCliente);
 
         var resposta = await cliente.GetAsync("/health/live");

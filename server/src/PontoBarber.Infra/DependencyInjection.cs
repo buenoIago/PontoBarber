@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -85,7 +86,9 @@ public static class DependencyInjection
         services.AddScoped<INotificacaoRepositorio, RepositorioNotificacaoEmOrm>();
         services.AddScoped<IReconciliacaoNotificacoes, RepositorioReconciliacaoNotificacoes>();
         services.AddScoped<ServicoEscritaNotificacoes>();
-        services.AddDataProtection();
+        services.AddDataProtection()
+            .PersistKeysToDbContext<ContextoPontoBarber>()
+            .SetApplicationName("PontoBarber");
 
         return services;
     }

@@ -59,6 +59,10 @@ public sealed class AntiforgeryMiddleware(
                 Path = "/"
             });
 
+        // A resposta que emite/renova o par de tokens nunca deve ser cacheada,
+        // inclusive por proxies que honram Cache-Control em rewrites externos.
+        contexto.Response.Headers.CacheControl = "no-store";
+
         if (!MetodoAlterEstado(contexto.Request.Method))
         {
             await proximo(contexto);
