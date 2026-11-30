@@ -114,6 +114,9 @@ export class App {
     effect(() => {
       if (!this.exibirConta()) {
         this.notificacoes.pararPolling();
+        const atual = untracked(() => this.telaState());
+        if (atual !== 'escolha' && atual !== 'cadastro' && atual !== 'login' && atual !== 'otp')
+          this.telaState.set('escolha');
         return;
       }
       this.notificacoes.iniciarPolling();
@@ -256,6 +259,6 @@ export class App {
 
   sair(): void {
     this.fecharMenu();
-    this.auth.sair();
+    this.auth.sair(() => this.telaState.set('escolha'));
   }
 }

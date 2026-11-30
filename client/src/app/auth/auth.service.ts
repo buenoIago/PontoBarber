@@ -2,8 +2,11 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { finalize } from 'rxjs';
 
+import { AgendamentosService } from '../agendamentos/agendamentos.service';
 import { BarbeariaService } from '../barbearia/barbearia.service';
 import { ErroApi } from '../core/http/erro-api';
+import { NotificacoesService } from '../notificacoes/notificacoes.service';
+import { ServicosService } from '../servicos/servicos.service';
 import {
   AlteracaoSenha,
   AtualizacaoPerfilCliente,
@@ -19,6 +22,9 @@ import {
 export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly barbearias = inject(BarbeariaService);
+  private readonly agendamentos = inject(AgendamentosService);
+  private readonly notificacoes = inject(NotificacoesService);
+  private readonly servicos = inject(ServicosService);
 
   private readonly contaState = signal<ContaUsuario | null>(null);
   private readonly carregandoState = signal(false);
@@ -93,15 +99,30 @@ export class AuthService {
     this.emailOtpState.set(null);
   }
 
-  sair(): void {
+  sair(concluido?: () => void): void {
+    const finalizar = () => {
+      this.limparSessaoLocal();
+      concluido?.();
+    };
+
     this.executar(
       () => this.http.post('/api/v1/auth/logout', {}, { withCredentials: true }),
+      finalizar,
       () => {
-        this.contaState.set(null);
-        this.emailOtpState.set(null);
-        this.barbearias.limpar();
+        finalizar();
+        this.erroState.set('Sessão encerrada neste dispositivo, mas o servidor não respondeu.');
       },
     );
+  }
+
+  private limparSessaoLocal(): void {
+    this.contaState.set(null);
+    this.emailOtpState.set(null);
+    this.sucessoState.set(null);
+    this.barbearias.limpar();
+    this.agendamentos.limpar();
+    this.notificacoes.limpar();
+    this.servicos.limpar();
   }
 
   atualizarPerfilCliente(dados: AtualizacaoPerfilCliente): void {
@@ -142,6 +163,7 @@ export class AuthService {
   private executar<T>(
     operacao: () => import('rxjs').Observable<T>,
     sucesso: (resposta: T) => void,
+    falha?: (mensagem: string) => void,
   ): void {
     this.erroState.set(null);
     this.sucessoState.set(null);
@@ -151,10 +173,12 @@ export class AuthService {
       .pipe(finalize(() => this.carregandoState.set(false)))
       .subscribe({
         next: (resposta) => sucesso(resposta),
-        error: (erro: unknown) =>
-          this.erroState.set(
-            erro instanceof ErroApi ? erro.message : 'Não foi possível concluir a operação.',
-          ),
+        error: (erro: unknown) => {
+          const mensagem =
+            erro instanceof ErroApi ? erro.message : 'Não foi possível concluir a operação.';
+          this.erroState.set(mensagem);
+          falha?.(mensagem);
+        },
       });
   }
 }

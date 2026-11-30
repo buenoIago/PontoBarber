@@ -304,6 +304,18 @@ export class AgendamentosService {
     );
   }
 
+  limpar(): void {
+    this.agendaState.set([]);
+    this.bloqueiosState.set([]);
+    this.servicosState.set([]);
+    this.slotsState.set([]);
+    this.detalheState.set(null);
+    this.detalheIdState.set(null);
+    this.historicoState.set([]);
+    this.sugestoesState.set([]);
+    this.limparMensagens();
+  }
+
   limparMensagens(): void {
     this.erroState.set(null);
     this.sucessoState.set(null);

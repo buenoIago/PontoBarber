@@ -1,7 +1,7 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { BarbeariaService } from '../barbearia/barbearia.service';
 import { interceptorErro } from '../core/http/interceptor-erro';
@@ -236,13 +236,37 @@ describe('AuthService', () => {
     });
     expect(barbearias.barbeariaId()).toBe('b1');
 
-    servico.sair();
+    const concluido = vi.fn();
+    servico.sair(concluido);
     responder('POST', '/api/v1/auth/logout');
 
+    expect(concluido).toHaveBeenCalledTimes(1);
     expect(servico.conta()).toBeNull();
     expect(barbearias.barbeariaId()).toBeNull();
     expect(barbearias.vinculo()).toBeNull();
     expect(barbearias.vinculosDisponiveis()).toEqual([]);
+    http.verify();
+  });
+
+  it('should clear the local session even when the logout request fails', () => {
+    configurar();
+    servico.carregarConta();
+    responder('GET', '/api/v1/auth/me', {
+      id: '1',
+      nomeCompleto: 'N',
+      email: 'e',
+      tipo: 'Customer',
+    });
+
+    const concluido = vi.fn();
+    servico.sair(concluido);
+    http
+      .expectOne('/api/v1/auth/logout')
+      .flush({}, { status: 500, statusText: 'Internal Server Error' });
+
+    expect(servico.conta()).toBeNull();
+    expect(concluido).toHaveBeenCalledTimes(1);
+    expect(servico.erro()).toContain('Sessão encerrada neste dispositivo');
     http.verify();
   });
 });

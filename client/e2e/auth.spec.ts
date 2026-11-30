@@ -131,6 +131,79 @@ test('verificação OTP mantém seis campos utilizáveis em viewport móvel', as
   await expect(page.getByRole('button', { name: 'Reenviar código' })).toBeVisible();
 });
 
+test('logout bem-sucedido retorna à tela pública sem tela em branco', async ({ page }) => {
+  await page.route('**/api/v1/auth/me', (rota) =>
+    rota.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        id: '1',
+        nomeCompleto: 'Cliente',
+        email: 'cliente@exemplo.com',
+        telefone: null,
+        tipo: 'Customer',
+      }),
+    }),
+  );
+  await page.route('**/api/v1/notificacoes', (rota) =>
+    rota.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ itens: [], naoLidas: 0, pagina: 1, tamanho: 20 }),
+    }),
+  );
+  await page.route('**/api/v1/auth/logout', (rota) => rota.fulfill({ status: 204 }));
+
+  await page.goto('/');
+  const sair = page
+    .getByRole('navigation', { name: 'Navegação principal' })
+    .getByRole('button', { name: 'Sair' });
+  await expect(sair).toBeVisible();
+  await sair.click();
+
+  await expect(page.getByRole('heading', { name: 'Bem-vindo ao PontoBarber' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sou cliente' })).toBeVisible();
+});
+
+test('logout com falha limpa a sessão e informa o usuário', async ({ page }) => {
+  await page.route('**/api/v1/auth/me', (rota) =>
+    rota.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        id: '1',
+        nomeCompleto: 'Cliente',
+        email: 'cliente@exemplo.com',
+        telefone: null,
+        tipo: 'Customer',
+      }),
+    }),
+  );
+  await page.route('**/api/v1/notificacoes', (rota) =>
+    rota.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ itens: [], naoLidas: 0, pagina: 1, tamanho: 20 }),
+    }),
+  );
+  await page.route('**/api/v1/auth/logout', (rota) =>
+    rota.fulfill({
+      status: 500,
+      contentType: 'application/problem+json',
+      body: JSON.stringify({ code: 'internal.error', detail: 'Falha fictícia.' }),
+    }),
+  );
+
+  await page.goto('/');
+  await page
+    .getByRole('navigation', { name: 'Navegação principal' })
+    .getByRole('button', { name: 'Sair' })
+    .click();
+
+  await expect(page.getByRole('alert')).toContainText('Sessão encerrada neste dispositivo');
+  await expect(page.getByRole('heading', { name: 'Bem-vindo ao PontoBarber' })).toBeVisible();
+});
+
 test('login profissional mantém e-mail e senha', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Entrar como profissional' }).click();

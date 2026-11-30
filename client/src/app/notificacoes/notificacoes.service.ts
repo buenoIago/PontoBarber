@@ -60,6 +60,13 @@ export class NotificacoesService implements OnDestroy {
     this.pollingAtivo = false;
   }
 
+  limpar(): void {
+    this.pararPolling();
+    this.itensState.set([]);
+    this.naoLidasState.set(0);
+    this.erroState.set(null);
+  }
+
   marcarComoLida(id: string): void {
     this.atualizandoState.set(true);
     this.http

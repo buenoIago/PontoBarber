@@ -18,6 +18,11 @@ export class ServicosService {
   readonly carregando = this.carregandoState.asReadonly();
   readonly erro = this.erroState.asReadonly();
 
+  limpar(): void {
+    this.servicosState.set([]);
+    this.erroState.set(null);
+  }
+
   listar(barbeariaId: string, sucesso?: () => void): void {
     this.executar(
       () =>

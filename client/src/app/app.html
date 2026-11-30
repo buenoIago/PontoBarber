@@ -282,5 +282,12 @@
     @case ('otp') {
       <app-verificacao-otp (voltar)="abrirLogin()" />
     }
+    @default {
+      <app-escolha-perfil
+        (selecionado)="escolherPerfil($event)"
+        (entrar)="abrirLogin()"
+        (entrarProfissional)="entrarComoProfissional()"
+      />
+    }
   }
 }
