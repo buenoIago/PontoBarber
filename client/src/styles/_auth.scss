@@ -12,13 +12,18 @@
   border-radius: var(--pb-radius-card);
 }
 
-.pb-monogram {
-  width: 2.5rem;
-  height: 2.5rem;
-  background-color: var(--pb-color-brand);
-  color: var(--pb-color-surface);
-  font-size: 0.875rem;
-  letter-spacing: 0.04em;
+.pb-auth-marca {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1.75rem;
+}
+
+.pb-logotipo {
+  display: block;
+  width: min(100%, 10.5rem);
+  height: auto;
+  border-radius: 1rem;
+  object-fit: contain;
 }
 
 .form-label {
