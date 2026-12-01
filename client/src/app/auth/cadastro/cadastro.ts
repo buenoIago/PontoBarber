@@ -25,12 +25,21 @@ export class Cadastro {
   readonly senha = signal('');
   readonly confirmarSenha = signal('');
 
+  readonly erroNome = signal<string | undefined>(undefined);
+  readonly erroEmail = signal<string | undefined>(undefined);
+  readonly erroTelefone = signal<string | undefined>(undefined);
+
   readonly eProfissional = () => this.perfil() === 'profissional';
 
   readonly carregando = this.auth.carregando;
   readonly sucesso = this.auth.sucesso;
 
   enviar(): void {
+    if (this.carregando()) return;
+
+    this.limparErrosCampos();
+    if (!this.validar()) return;
+
     if (this.eProfissional()) {
       const dados: RegistroProfissional = {
         nomeCompleto: this.nomeCompleto().trim(),
@@ -48,6 +57,37 @@ export class Cadastro {
       email: this.email().trim(),
       telefone: this.telefone().trim(),
     };
-    this.auth.cadastrarCliente(dados);
+    this.auth.cadastrarCliente(dados, () => this.entrar.emit());
+  }
+
+  private validar(): boolean {
+    let valido = true;
+    const nome = this.nomeCompleto().trim();
+    const email = this.email().trim();
+    const telefone = this.telefone().trim();
+
+    if (!nome) {
+      this.erroNome.set('Informe seu nome completo.');
+      valido = false;
+    }
+    if (!email) {
+      this.erroEmail.set('Informe seu e-mail.');
+      valido = false;
+    } else if (!email.includes('@')) {
+      this.erroEmail.set('Informe um e-mail válido.');
+      valido = false;
+    }
+    if (!telefone) {
+      this.erroTelefone.set('Informe seu telefone.');
+      valido = false;
+    }
+
+    return valido;
+  }
+
+  private limparErrosCampos(): void {
+    this.erroNome.set(undefined);
+    this.erroEmail.set(undefined);
+    this.erroTelefone.set(undefined);
   }
 }

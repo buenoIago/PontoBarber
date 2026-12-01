@@ -9,11 +9,14 @@ import { Cadastro } from './cadastro';
 
 @Component({
   imports: [Cadastro],
-  template: ` <app-cadastro [perfil]="perfil()" (voltar)="voltar.set(true)" /> `,
+  template: `
+    <app-cadastro [perfil]="perfil()" (voltar)="voltar.set(true)" (entrar)="entrar.set(true)" />
+  `,
 })
 class Host {
   readonly perfil = signal<'cliente' | 'profissional'>('cliente');
   readonly voltar = signal(false);
+  readonly entrar = signal(false);
 }
 
 describe('Cadastro', () => {
@@ -56,7 +59,7 @@ describe('Cadastro', () => {
     await fixture.whenStable();
   }
 
-  it('should register a customer without password fields', async () => {
+  it('should register a customer and redirect to entrar after success', async () => {
     const elemento = await criar();
     expect(elemento.querySelector('input#senha')).toBeNull();
     expect(elemento.querySelector('input#confirmarSenha')).toBeNull();
@@ -72,7 +75,63 @@ describe('Cadastro', () => {
       email: 'novo@exemplo.com',
       telefone: '11999999999',
     });
+    expect(fixture.componentInstance.entrar()).toBe(false);
     requisicao.flush(null, { status: 201, statusText: 'Created' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.entrar()).toBe(true);
+    http.verify();
+  });
+
+  it('should show validation errors and not call API when required fields are missing', async () => {
+    const elemento = await criar();
+    elemento.querySelector<HTMLFormElement>('form')?.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    http.expectNone('/api/v1/auth/cadastro/cliente');
+    expect(elemento.textContent).toContain('Informe seu nome completo.');
+    expect(elemento.textContent).toContain('Informe seu e-mail.');
+    expect(elemento.textContent).toContain('Informe seu telefone.');
+    http.verify();
+  });
+
+  it('should validate email format before sending', async () => {
+    const elemento = await criar();
+    await preencher(elemento);
+    const email = elemento.querySelector<HTMLInputElement>('input#email')!;
+    email.value = 'invalido';
+    email.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+
+    elemento.querySelector<HTMLFormElement>('form')?.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    http.expectNone('/api/v1/auth/cadastro/cliente');
+    expect(elemento.textContent).toContain('Informe um e-mail válido.');
+    http.verify();
+  });
+
+  it('should keep fields and stay on cadastro when API fails', async () => {
+    const elemento = await criar();
+    await preencher(elemento);
+
+    elemento.querySelector<HTMLFormElement>('form')?.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    const requisicao = http.expectOne('/api/v1/auth/cadastro/cliente');
+    requisicao.flush(
+      { detail: 'E-mail já cadastrado.' },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.entrar()).toBe(false);
+    expect(elemento.querySelector<HTMLInputElement>('input#nome')?.value).toBe('Nome Teste');
+    expect(elemento.querySelector<HTMLInputElement>('input#email')?.value).toBe('novo@exemplo.com');
+    expect(elemento.querySelector<HTMLInputElement>('input#telefone')?.value).toBe('11999999999');
     http.verify();
   });
 

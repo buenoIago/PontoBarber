@@ -50,10 +50,13 @@ export class AuthService {
     );
   }
 
-  cadastrarCliente(dados: RegistroCliente): void {
+  cadastrarCliente(dados: RegistroCliente, concluido?: () => void): void {
     this.executar(
       () => this.http.post('/api/v1/auth/cadastro/cliente', dados, { withCredentials: true }),
-      () => this.sucessoState.set('Cadastro realizado. Solicite o código de acesso por e-mail.'),
+      () => {
+        this.sucessoState.set('Cadastro realizado. Solicite o código de acesso por e-mail.');
+        concluido?.();
+      },
     );
   }
 

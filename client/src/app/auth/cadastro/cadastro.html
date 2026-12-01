@@ -1,15 +1,6 @@
 <main class="pb-auth d-flex align-items-center justify-content-center px-3 py-4 py-md-5">
   <section class="pb-auth-card card border bg-white w-100" aria-labelledby="pb-cadastro-titulo">
     <div class="card-body p-4 p-md-5">
-      <div class="d-flex align-items-center gap-2 mb-4">
-        <span
-          class="pb-monogram d-inline-flex align-items-center justify-content-center rounded-3 fw-semibold"
-          aria-hidden="true"
-          >PB</span
-        >
-        <span class="h6 mb-0 fw-semibold">PontoBarber</span>
-      </div>
-
       <h1 id="pb-cadastro-titulo" class="h3 mb-2">Criar conta</h1>
       <p class="text-body-secondary mb-4">
         Cadastro de {{ perfil() === 'cliente' ? 'cliente' : 'profissional' }}
@@ -19,8 +10,8 @@
         <div class="alert alert-success mb-4" role="status">{{ mensagem }}</div>
       }
 
-      <form (submit)="enviar(); $event.preventDefault()">
-        <app-form-field id="nome" rotulo="Nome completo">
+      <form novalidate (submit)="enviar(); $event.preventDefault()">
+        <app-form-field id="nome" rotulo="Nome completo" [obrigatorio]="true" [erro]="erroNome()">
           <input
             id="nome"
             name="nome"
@@ -31,7 +22,7 @@
           />
         </app-form-field>
 
-        <app-form-field id="email" rotulo="E-mail" [obrigatorio]="true">
+        <app-form-field id="email" rotulo="E-mail" [obrigatorio]="true" [erro]="erroEmail()">
           <input
             id="email"
             name="email"
@@ -44,7 +35,12 @@
           />
         </app-form-field>
 
-        <app-form-field id="telefone" rotulo="Telefone" [obrigatorio]="true">
+        <app-form-field
+          id="telefone"
+          rotulo="Telefone"
+          [obrigatorio]="true"
+          [erro]="erroTelefone()"
+        >
           <input
             id="telefone"
             name="telefone"
