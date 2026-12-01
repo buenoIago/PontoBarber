@@ -156,7 +156,7 @@ public sealed class TestesBarbearia
         {
             nomeCompleto = "Barbeiro Teste",
             email,
-            telefone = "11999999999",
+            telefone = AuthTestHelper.NovoTelefone(),
             senha,
             confirmarSenha = senha
         });

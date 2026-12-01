@@ -265,7 +265,7 @@ public sealed class TestesSessaoConta
         {
             nomeCompleto = "Profissional Sessão",
             email,
-            telefone = "11999999999",
+            telefone = AuthTestHelper.NovoTelefone(),
             senha,
             confirmarSenha = senha
         });

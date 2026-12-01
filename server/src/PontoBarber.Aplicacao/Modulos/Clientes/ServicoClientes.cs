@@ -97,7 +97,10 @@ public sealed class ServicoClientes(
                     CodigosErro.TenantNaoEncontrado, "Conta não encontrada.");
             case ResultadoAtualizacaoPerfil.EmailDuplicado:
                 throw new ExcecaoConflitoAplicacao(
-                    CodigosErro.ValidacaoFalhou, "Este e-mail já está em uso.");
+                    CodigosErro.IdentidadeEmailDuplicado, "Este e-mail já está em uso.");
+            case ResultadoAtualizacaoPerfil.TelefoneDuplicado:
+                throw new ExcecaoConflitoAplicacao(
+                    CodigosErro.IdentidadeTelefoneDuplicado, "Este telefone já está em uso.");
             default:
                 throw new ExcecaoValidacaoAplicacao(new Dictionary<string, string[]>
                 {

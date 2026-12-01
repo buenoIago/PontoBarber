@@ -129,7 +129,7 @@ public sealed class TestesCatalogoServicos
         const string senha = "Senha123";
         var cadastro = await EnviarComAntiforgeryAsync(
             cliente, HttpMethod.Post, "/api/v1/auth/cadastro/profissional",
-            new { nomeCompleto = "Profissional Teste", email, telefone = "11999999999", senha, confirmarSenha = senha });
+            new { nomeCompleto = "Profissional Teste", email, telefone = AuthTestHelper.NovoTelefone(), senha, confirmarSenha = senha });
         Assert.AreEqual(HttpStatusCode.Created, cadastro.StatusCode);
 
         var login = await EnviarComAntiforgeryAsync(

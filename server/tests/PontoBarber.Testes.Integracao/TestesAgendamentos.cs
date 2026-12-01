@@ -872,7 +872,7 @@ public sealed class TestesAgendamentos
         const string senha = "Senha123";
         Assert.AreEqual(HttpStatusCode.Created, (await EnviarComAntiforgeryAsync(
             cliente, HttpMethod.Post, "/api/v1/auth/cadastro/profissional",
-            new { nomeCompleto = "Profissional Teste", email, telefone = "11999999999", senha, confirmarSenha = senha })).StatusCode);
+            new { nomeCompleto = "Profissional Teste", email, telefone = AuthTestHelper.NovoTelefone(), senha, confirmarSenha = senha })).StatusCode);
         Assert.AreEqual(HttpStatusCode.NoContent, (await EnviarComAntiforgeryAsync(
             cliente, HttpMethod.Post, "/api/v1/auth/login", new { email, senha })).StatusCode);
     }

@@ -7,6 +7,8 @@ using Npgsql;
 using PontoBarber.Dominio.Modulos.Agendamentos;
 using PontoBarber.Dominio.Modulos.Barbearia;
 using PontoBarber.Dominio.Modulos.Financeiro;
+using PontoBarber.Dominio.Modulos.Profissionais;
+using PontoBarber.Dominio.Modulos.Servicos;
 using PontoBarber.Infra.Compartilhado.Orm;
 using PontoBarber.Infra.Identity;
 
@@ -130,16 +132,29 @@ public sealed class TestesRestauracao
         };
         contexto.Set<Usuario>().Add(usuario);
 
+        // Perfil único do próprio usuário: evita que GarantirTudo crie usuários
+        // adicionais para o proprietário da barbearia e para o profissional do
+        // agendamento. A restauração deve devolver exatamente este usuário.
+        var profissionalId = Guid.Parse(usuario.Id);
+        var perfil = PerfilProfissional.Criar(usuario.Id, "Profissional Restauração", null);
+        perfil.Id = profissionalId;
+        contexto.Set<PerfilProfissional>().Add(perfil);
+
         var barbearia = Barbearia.Criar(
             "Barbearia Restauração", "(11) 99999-9999", "contato@exemplo.com",
-            "São Paulo", "Rua Central, 100", null, "RESTORE1", "America/Sao_Paulo", Guid.NewGuid());
+            "São Paulo", "Rua Central, 100", null, "RESTORE1", "America/Sao_Paulo", profissionalId);
         contexto.Set<Barbearia>().Add(barbearia);
+
+        var servico = Servico.Criar(barbearia.Id, "Corte restauração", 40, 80m);
+        contexto.Set<Servico>().Add(servico);
+        contexto.Set<VinculoProfissional>().Add(
+            VinculoProfissional.CriarBarbeiro(barbearia.Id, profissionalId));
 
         var agendamento = Agendamento.Criar(
             barbearia.Id,
             usuario.Id,
-            Guid.NewGuid(),
-            Guid.NewGuid(),
+            profissionalId,
+            servico.Id,
             DateTime.UtcNow.AddDays(1),
             "Corte restauração",
             40,
@@ -147,7 +162,6 @@ public sealed class TestesRestauracao
             null,
             OrigemAgendamento.Publico);
         contexto.Set<Agendamento>().Add(agendamento);
-        SemeaduraIntegridade.GarantirTudo(contexto);
         contexto.SaveChanges();
     }
 }

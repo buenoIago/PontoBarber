@@ -77,5 +77,6 @@ public enum ResultadoAtualizacaoPerfil
     Sucesso,
     UsuarioNaoEncontrado,
     EmailDuplicado,
+    TelefoneDuplicado,
     Falha
 }

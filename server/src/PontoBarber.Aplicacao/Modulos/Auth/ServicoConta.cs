@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using PontoBarber.Aplicacao.Compartilhado;
 using PontoBarber.Aplicacao.Modulos.Auth;
 using PontoBarber.Dominio.Modulos.Auth;
@@ -21,6 +22,9 @@ public sealed class ServicoConta(
     public const string TipoBarbeiro = "Professional";
 
     private const string _assuntoOtp = "Seu código de acesso PontoBarber";
+    private const int _emailMaximo = 256;
+    private static readonly Regex _emailValido =
+        new(@"^[^\s@]+@[^\s@]+\.[^\s@]+$", RegexOptions.Compiled);
     private readonly HMACSHA256 _hmac = new(hmacProvider.Chave);
     private readonly IOtpInstrumentacao _instrumentacao = instrumentacao ?? OtpInstrumentacaoNulo.Instancia;
 
@@ -39,12 +43,14 @@ public sealed class ServicoConta(
         var confirmar = ValidarObrigatorio(request.ConfirmarSenha, "confirmarSenha", erros);
 
         ValidarEmail(email, erros);
+        ValidarTelefone(telefone, erros);
         if (senha is not null && senha != confirmar)
             AdicionarErro(erros, "confirmarSenha", "A confirmação de senha diverge da senha.");
         if (erros.Count > 0) throw new ExcecaoValidacaoAplicacao(erros);
 
         return identidade.CriarUsuarioAsync(
-            new DadosRegistro(nome!.Trim(), email!.Trim(), telefone!.Trim(), senha!),
+            new DadosRegistro(
+                nome!.Trim(), NormalizarEmail(email), NormalizarTelefone(telefone), senha!),
             TipoBarbeiro,
             cancellationToken);
     }
@@ -52,9 +58,9 @@ public sealed class ServicoConta(
     public async Task<ResultadoAutenticacao> AutenticarAsync(
         LoginRequest request, CancellationToken cancellationToken)
     {
-        var email = ValidarTexto(request.Email, "email");
+        var email = NormalizarEmail(ValidarTexto(request.Email, "email"));
         var senha = ValidarTexto(request.Senha, "senha");
-        return await identidade.AutenticarAsync(email.Trim(), senha, cancellationToken);
+        return await identidade.AutenticarAsync(email, senha, cancellationToken);
     }
 
     /// <summary>
@@ -71,7 +77,7 @@ public sealed class ServicoConta(
             if (string.IsNullOrWhiteSpace(request.Email) || !request.Email.Contains('@'))
                 return;
 
-            var email = request.Email.Trim();
+            var email = NormalizarEmail(request.Email);
 
             etapa = "conta.consulta";
             var conta = await identidade.ObterContaPorEmailAsync(email, cancellationToken);
@@ -134,15 +140,15 @@ public sealed class ServicoConta(
     public async Task VerificarOtpAsync(
         VerificarOtpRequest request, CancellationToken cancellationToken)
     {
-        var email = ValidarTexto(request.Email, "email");
+        var email = NormalizarEmail(ValidarTexto(request.Email, "email"));
         var codigo = ValidarTexto(request.Codigo, "codigo").Trim();
         if (codigo.Length != CodigoOtp.Digitos || !codigo.All(char.IsDigit))
             throw ErroGenerico();
 
-        var conta = await identidade.ObterContaPorEmailAsync(email.Trim(), cancellationToken);
+        var conta = await identidade.ObterContaPorEmailAsync(email, cancellationToken);
         if (conta is null || conta.Tipo != TipoCliente) throw ErroGenerico();
 
-        var registro = await codigosOtp.ObterAsync(email.Trim(), cancellationToken);
+        var registro = await codigosOtp.ObterAsync(email, cancellationToken);
         var agora = DateTime.UtcNow;
         if (registro is null || !registro.Elegivel(agora)) throw ErroGenerico();
 
@@ -223,18 +229,43 @@ public sealed class ServicoConta(
         var email = ValidarObrigatorio(request.Email, "email", erros);
         var telefone = ValidarObrigatorio(request.Telefone, "telefone", erros);
         ValidarEmail(email, erros);
+        ValidarTelefone(telefone, erros);
         if (erros.Count > 0) throw new ExcecaoValidacaoAplicacao(erros);
 
         return await identidade.CriarClienteAsync(
-            new DadosRegistroCliente(nome!.Trim(), email!.Trim(), telefone!.Trim()),
+            new DadosRegistroCliente(
+                nome!.Trim(), NormalizarEmail(email), NormalizarTelefone(telefone)),
             cancellationToken);
     }
 
     private static void ValidarEmail(string? email, Dictionary<string, string[]> erros)
     {
-        if (email is not null && !email.Contains('@'))
+        if (email is not null &&
+            (email.Length > _emailMaximo || !_emailValido.IsMatch(email.Trim())))
             AdicionarErro(erros, "email", "Informe um e-mail válido.");
     }
+
+    private static void ValidarTelefone(string? telefone, Dictionary<string, string[]> erros)
+    {
+        if (telefone is null) return;
+
+        var digitos = NormalizarTelefone(telefone);
+        if (digitos.Length is not (10 or 11))
+        {
+            AdicionarErro(erros, "telefone", "Informe um telefone com DDD (10 ou 11 dígitos).");
+            return;
+        }
+
+        var ddd = int.Parse(digitos[..2], System.Globalization.CultureInfo.InvariantCulture);
+        if (ddd is < 11 or > 99)
+            AdicionarErro(erros, "telefone", "Informe um DDD válido.");
+    }
+
+    private static string NormalizarEmail(string? valor) =>
+        valor?.Trim().ToLowerInvariant() ?? string.Empty;
+
+    private static string NormalizarTelefone(string? valor) =>
+        valor is null ? string.Empty : string.Concat(valor.Where(caracter => caracter is >= '0' and <= '9'));
 
     private static ExcecaoAutenticacaoAplicacao ErroGenerico() =>
         new(CodigosErro.AutenticacaoCredenciaisInvalidas, "E-mail ou código inválidos.");

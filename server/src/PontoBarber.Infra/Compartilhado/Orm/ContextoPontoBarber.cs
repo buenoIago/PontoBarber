@@ -36,6 +36,14 @@ public class ContextoPontoBarber(
     {
         base.OnModelCreating(builder);
 
+        // E-mail e telefone são identificadores de conta: o banco é a última
+        // barreira contra cadastros simultâneos com o mesmo valor normalizado.
+        builder.Entity<Usuario>(entidade =>
+        {
+            entidade.HasIndex(usuario => usuario.NormalizedEmail).IsUnique();
+            entidade.HasIndex(usuario => usuario.PhoneNumber).IsUnique();
+        });
+
         builder.Entity<DataProtectionKey>().ToTable("DataProtectionKeys", "public");
 
         builder.ApplyConfigurationsFromAssembly(typeof(ContextoPontoBarber).Assembly);

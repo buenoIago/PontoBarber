@@ -12,6 +12,8 @@ public static class CodigosErro
     public const string TenantNegado = "tenant.forbidden";
     public const string TenantConviteConflito = "tenant.invite_conflict";
     public const string ValidacaoFalhou = "validation.failed";
+    public const string IdentidadeEmailDuplicado = "identity.email_duplicate";
+    public const string IdentidadeTelefoneDuplicado = "identity.phone_duplicate";
     public const string AgendaHorarioIndisponivel = "schedule.slot_unavailable";
     public const string AgendaForaFuncionamento = "schedule.outside_business_hours";
     public const string AgendaForaDisponibilidade = "schedule.outside_availability";

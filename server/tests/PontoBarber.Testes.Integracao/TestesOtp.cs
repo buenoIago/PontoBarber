@@ -67,7 +67,7 @@ public sealed class TestesOtp
             {
                 nomeCompleto = "Profissional",
                 email,
-                telefone = "11999999999",
+                telefone = AuthTestHelper.NovoTelefone(),
                 senha,
                 confirmarSenha = senha
             })).StatusCode);

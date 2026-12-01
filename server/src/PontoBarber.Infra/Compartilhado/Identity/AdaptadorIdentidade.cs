@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using PontoBarber.Aplicacao.Auth;
 using PontoBarber.Infra.Identity;
 
@@ -19,11 +21,28 @@ public sealed class AdaptadorIdentidade(
     private static readonly string[] _codigosEmailDuplicado = ["DuplicateEmail", "DuplicateUserName"];
     private static readonly string[] _mensagemErroCadastro = ["Não foi possível concluir o cadastro."];
 
+    private static Aplicacao.Compartilhado.ExcecaoConflitoAplicacao ConflitoEmail() =>
+        new(Aplicacao.Compartilhado.CodigosErro.IdentidadeEmailDuplicado, "Este e-mail já está cadastrado.");
+
+    private static Aplicacao.Compartilhado.ExcecaoConflitoAplicacao ConflitoTelefone() =>
+        new(Aplicacao.Compartilhado.CodigosErro.IdentidadeTelefoneDuplicado, "Este telefone já está cadastrado.");
+
+    private static bool EhViolacaoUnicidade(DbUpdateException excecao) =>
+        excecao.InnerException is PostgresException { SqlState: "23505" };
+
+    private static bool EhTelefoneDuplicado(DbUpdateException excecao) =>
+        excecao.InnerException is PostgresException { SqlState: "23505" } postgres &&
+        (postgres.ConstraintName?.Contains("PhoneNumber", StringComparison.OrdinalIgnoreCase) ?? false);
+
     public async Task<string> CriarUsuarioAsync(
         DadosRegistro dados,
         string tipoUsuario,
         CancellationToken cancellationToken)
     {
+        if (await usuarios.Users.AnyAsync(
+                usuario => usuario.PhoneNumber == dados.Telefone, cancellationToken))
+            throw ConflitoTelefone();
+
         var usuario = new Usuario
         {
             UserName = dados.Email,
@@ -33,17 +52,21 @@ public sealed class AdaptadorIdentidade(
             UserType = tipoUsuario
         };
 
-        var resultado = await usuarios.CreateAsync(usuario, dados.Senha);
+        IdentityResult resultado;
+        try
+        {
+            resultado = await usuarios.CreateAsync(usuario, dados.Senha);
+        }
+        catch (DbUpdateException excecao) when (EhViolacaoUnicidade(excecao))
+        {
+            throw EhTelefoneDuplicado(excecao) ? ConflitoTelefone() : ConflitoEmail();
+        }
 
         if (!resultado.Succeeded)
         {
             var codigo = resultado.Errors.Select(erro => erro.Code).ToArray();
             if (codigo.Intersect(_codigosEmailDuplicado).Any())
-            {
-                throw new Aplicacao.Compartilhado.ExcecaoConflitoAplicacao(
-                    Aplicacao.Compartilhado.CodigosErro.ValidacaoFalhou,
-                    "Este e-mail já está cadastrado.");
-            }
+                throw ConflitoEmail();
 
             throw new Aplicacao.Compartilhado.ExcecaoValidacaoAplicacao(
                 codigo.ToDictionary(c => c, _ => _mensagemErroCadastro));
@@ -59,9 +82,11 @@ public sealed class AdaptadorIdentidade(
         // Conta existente (inclusive cliente antigo com senha): não alterar
         // dados nem hash. O cliente já pode solicitar OTP com este e-mail.
         if (await usuarios.FindByEmailAsync(dados.Email) is not null)
-            throw new Aplicacao.Compartilhado.ExcecaoConflitoAplicacao(
-                Aplicacao.Compartilhado.CodigosErro.ValidacaoFalhou,
-                "Este e-mail já está cadastrado.");
+            throw ConflitoEmail();
+
+        if (await usuarios.Users.AnyAsync(
+                usuario => usuario.PhoneNumber == dados.Telefone, cancellationToken))
+            throw ConflitoTelefone();
 
         var usuario = new Usuario
         {
@@ -73,14 +98,21 @@ public sealed class AdaptadorIdentidade(
         };
 
         // Sem senha: o Identity mantém PasswordHash nulo.
-        var resultado = await usuarios.CreateAsync(usuario);
+        IdentityResult resultado;
+        try
+        {
+            resultado = await usuarios.CreateAsync(usuario);
+        }
+        catch (DbUpdateException excecao) when (EhViolacaoUnicidade(excecao))
+        {
+            throw EhTelefoneDuplicado(excecao) ? ConflitoTelefone() : ConflitoEmail();
+        }
+
         if (!resultado.Succeeded)
         {
             var codigo = resultado.Errors.Select(erro => erro.Code).ToArray();
             if (codigo.Intersect(_codigosEmailDuplicado).Any())
-                throw new Aplicacao.Compartilhado.ExcecaoConflitoAplicacao(
-                    Aplicacao.Compartilhado.CodigosErro.ValidacaoFalhou,
-                    "Este e-mail já está cadastrado.");
+                throw ConflitoEmail();
 
             throw new Aplicacao.Compartilhado.ExcecaoValidacaoAplicacao(
                 codigo.ToDictionary(c => c, _ => _mensagemErroCadastro));
@@ -165,6 +197,14 @@ public sealed class AdaptadorIdentidade(
         if (usuario is null)
             return ResultadoAtualizacaoPerfil.UsuarioNaoEncontrado;
 
+        var telefoneNormalizado = string.IsNullOrWhiteSpace(telefone)
+            ? null
+            : string.Concat(telefone.Where(caracter => caracter is >= '0' and <= '9'));
+        if (telefoneNormalizado is not null && await usuarios.Users.AnyAsync(
+                item => item.PhoneNumber == telefoneNormalizado && item.Id != usuarioId,
+                cancellationToken))
+            return ResultadoAtualizacaoPerfil.TelefoneDuplicado;
+
         if (!string.Equals(usuario.Email, email, StringComparison.OrdinalIgnoreCase))
         {
             var existente = await usuarios.FindByEmailAsync(email);
@@ -176,18 +216,35 @@ public sealed class AdaptadorIdentidade(
                 return resultadoEmail.Errors.Any(erro => _codigosEmailDuplicado.Contains(erro.Code))
                     ? ResultadoAtualizacaoPerfil.EmailDuplicado
                     : ResultadoAtualizacaoPerfil.Falha;
+
+            // UserName espelha o e-mail também na atualização, preservando o
+            // índice único que garante a unicidade entre requisições concorrentes.
+            var resultadoUserName = await usuarios.SetUserNameAsync(usuario, email);
+            if (!resultadoUserName.Succeeded)
+                return resultadoUserName.Errors.Any(erro => _codigosEmailDuplicado.Contains(erro.Code))
+                    ? ResultadoAtualizacaoPerfil.EmailDuplicado
+                    : ResultadoAtualizacaoPerfil.Falha;
         }
 
         usuario.FullName = nomeCompleto;
-        usuario.PhoneNumber = telefone;
-        var resultado = await usuarios.UpdateAsync(usuario);
+        usuario.PhoneNumber = telefoneNormalizado;
 
-        if (resultado.Succeeded)
-            return ResultadoAtualizacaoPerfil.Sucesso;
+        try
+        {
+            var resultado = await usuarios.UpdateAsync(usuario);
+            if (resultado.Succeeded)
+                return ResultadoAtualizacaoPerfil.Sucesso;
 
-        return resultado.Errors.Any(erro => _codigosEmailDuplicado.Contains(erro.Code))
-            ? ResultadoAtualizacaoPerfil.EmailDuplicado
-            : ResultadoAtualizacaoPerfil.Falha;
+            return resultado.Errors.Any(erro => _codigosEmailDuplicado.Contains(erro.Code))
+                ? ResultadoAtualizacaoPerfil.EmailDuplicado
+                : ResultadoAtualizacaoPerfil.Falha;
+        }
+        catch (DbUpdateException excecao) when (EhViolacaoUnicidade(excecao))
+        {
+            return EhTelefoneDuplicado(excecao)
+                ? ResultadoAtualizacaoPerfil.TelefoneDuplicado
+                : ResultadoAtualizacaoPerfil.EmailDuplicado;
+        }
     }
 
     public async Task<DadosConta?> ObterContaPorEmailAsync(

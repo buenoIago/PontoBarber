@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Threading;
 using PontoBarber.Api.Modulos.Auth;
 using PontoBarber.Infra.Modulos.Auth;
 
@@ -14,6 +15,19 @@ namespace PontoBarber.Testes.Integracao;
 public static partial class AuthTestHelper
 {
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
+    private static long _sequenciaTelefone;
+
+    /// <summary>
+    /// Telefone válido e único por chamada. Usado por fixtures que precisam de
+    /// usuários independentes; cenários que testam duplicidade informam o
+    /// número explicitamente e não utilizam este helper.
+    /// </summary>
+    public static string NovoTelefone()
+    {
+        var valor = Interlocked.Increment(ref _sequenciaTelefone);
+        var ddd = 11 + (int)(valor % 89);
+        return $"{ddd:D2}{valor % 1_000_000_000:D9}";
+    }
 
     public static async Task<string> RegistrarClienteAsync(
         HttpClient cliente, string nome = "Cliente Teste", string? email = null)
@@ -23,7 +37,7 @@ public static partial class AuthTestHelper
         {
             nomeCompleto = nome,
             email,
-            telefone = "11999999999"
+            telefone = NovoTelefone()
         });
         Assert.AreEqual(HttpStatusCode.Created, resposta.StatusCode);
         return email;

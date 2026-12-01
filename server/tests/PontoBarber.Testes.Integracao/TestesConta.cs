@@ -133,7 +133,116 @@ public sealed class TestesConta
         Assert.AreEqual(HttpStatusCode.Created, primeiro.StatusCode);
         Assert.AreEqual(HttpStatusCode.Conflict, segundo.StatusCode);
         var corpo = await LerCorpoAsync(segundo);
-        Assert.AreEqual(CodigosErro.ValidacaoFalhou, corpo.GetProperty("code").GetString());
+        Assert.AreEqual(CodigosErro.IdentidadeEmailDuplicado, corpo.GetProperty("code").GetString());
+    }
+
+    [TestMethod]
+    public async Task CadastroCliente_ComEmailDuplicadoEmOutraCaixa_Retorna409()
+    {
+        using var fabrica = CriarFabricaComBanco();
+        using var cliente = fabrica.CreateClient(_opcoesCliente);
+        var email = "caixa-" + Guid.NewGuid().ToString("N")[..8] + "@exemplo.com";
+
+        var primeiro = await PostAsync(cliente, "/api/v1/auth/cadastro/cliente", RegistroCliente(email.ToUpperInvariant()));
+        var segundo = await PostAsync(cliente, "/api/v1/auth/cadastro/cliente", RegistroCliente(email));
+
+        Assert.AreEqual(HttpStatusCode.Created, primeiro.StatusCode);
+        Assert.AreEqual(HttpStatusCode.Conflict, segundo.StatusCode);
+        var corpo = await LerCorpoAsync(segundo);
+        Assert.AreEqual(CodigosErro.IdentidadeEmailDuplicado, corpo.GetProperty("code").GetString());
+        Assert.AreEqual(1, await ContarUsuariosPorEmailAsync(fabrica, email));
+    }
+
+    [TestMethod]
+    public async Task CadastroCliente_ComTelefoneDuplicadoFormatadoDiferente_Retorna409()
+    {
+        using var fabrica = CriarFabricaComBanco();
+        using var cliente = fabrica.CreateClient(_opcoesCliente);
+        var sufixo = Guid.NewGuid().ToString("N")[..8];
+
+        var primeiro = await PostAsync(
+            cliente, "/api/v1/auth/cadastro/cliente", RegistroCliente($"um-{sufixo}@exemplo.com", "11999999999"));
+        var segundo = await PostAsync(
+            cliente, "/api/v1/auth/cadastro/cliente", RegistroCliente($"dois-{sufixo}@exemplo.com", "(11) 99999-9999"));
+
+        Assert.AreEqual(HttpStatusCode.Created, primeiro.StatusCode);
+        Assert.AreEqual(HttpStatusCode.Conflict, segundo.StatusCode);
+        var corpo = await LerCorpoAsync(segundo);
+        Assert.AreEqual(CodigosErro.IdentidadeTelefoneDuplicado, corpo.GetProperty("code").GetString());
+        Assert.AreEqual(1, await ContarUsuariosPorTelefoneAsync(fabrica, "11999999999"));
+    }
+
+    [TestMethod]
+    public async Task CadastroCliente_ConcorrenteComTelefoneDuplicado_PersisteApenasUm()
+    {
+        using var fabrica = CriarFabricaComBanco();
+        using var clienteA = fabrica.CreateClient(_opcoesCliente);
+        using var clienteB = fabrica.CreateClient(_opcoesCliente);
+        var sufixo = Guid.NewGuid().ToString("N")[..8];
+
+        var respostas = await Task.WhenAll(
+            PostAsync(clienteA, "/api/v1/auth/cadastro/cliente", RegistroCliente($"a-{sufixo}@exemplo.com", "11977778888")),
+            PostAsync(clienteB, "/api/v1/auth/cadastro/cliente", RegistroCliente($"b-{sufixo}@exemplo.com", "(11) 97777-8888")));
+
+        Assert.AreEqual(1, respostas.Count(resposta => resposta.StatusCode == HttpStatusCode.Created));
+        Assert.AreEqual(1, respostas.Count(resposta => resposta.StatusCode == HttpStatusCode.Conflict));
+        Assert.AreEqual(1, await ContarUsuariosPorTelefoneAsync(fabrica, "11977778888"));
+    }
+
+    [TestMethod]
+    public async Task CadastroCliente_TelefonesValidosDe10E11Digitos_NormalizaParaDigitos()
+    {
+        using var fabrica = CriarFabricaComBanco();
+        using var cliente = fabrica.CreateClient(_opcoesCliente);
+        var sufixo = Guid.NewGuid().ToString("N")[..8];
+        var emailFixo = $"fixo-{sufixo}@exemplo.com";
+        var emailCelular = $"celular-{sufixo}@exemplo.com";
+
+        var fixo = await PostAsync(
+            cliente, "/api/v1/auth/cadastro/cliente", RegistroCliente(emailFixo, "(11) 3333-4444"));
+        var celular = await PostAsync(
+            cliente, "/api/v1/auth/cadastro/cliente", RegistroCliente(emailCelular, "(11) 99999-9999"));
+
+        Assert.AreEqual(HttpStatusCode.Created, fixo.StatusCode);
+        Assert.AreEqual(HttpStatusCode.Created, celular.StatusCode);
+        Assert.AreEqual("1133334444", (await ObterUsuarioAsync(fabrica, emailFixo)).PhoneNumber);
+        Assert.AreEqual("11999999999", (await ObterUsuarioAsync(fabrica, emailCelular)).PhoneNumber);
+    }
+
+    [TestMethod]
+    [DataRow("119999999")]
+    [DataRow("1199999999999")]
+    [DataRow("10999999999")]
+    public async Task CadastroCliente_TelefoneInvalido_Retorna400(string telefone)
+    {
+        using var fabrica = CriarFabricaComBanco();
+        using var cliente = fabrica.CreateClient(_opcoesCliente);
+        var email = $"tel-{Guid.NewGuid():N}@exemplo.com";
+
+        var resposta = await PostAsync(
+            cliente, "/api/v1/auth/cadastro/cliente", RegistroCliente(email, telefone));
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, resposta.StatusCode);
+        var corpo = await LerCorpoAsync(resposta);
+        Assert.IsTrue(corpo.GetProperty("errors").TryGetProperty("telefone", out _));
+    }
+
+    [TestMethod]
+    [DataRow("a@")]
+    [DataRow("@exemplo.com")]
+    [DataRow("a@@exemplo.com")]
+    [DataRow("a@exemplo")]
+    public async Task CadastroCliente_EmailInvalido_Retorna400(string email)
+    {
+        using var fabrica = CriarFabricaComBanco();
+        using var cliente = fabrica.CreateClient(_opcoesCliente);
+
+        var resposta = await PostAsync(
+            cliente, "/api/v1/auth/cadastro/cliente", RegistroCliente(email));
+
+        Assert.AreEqual(HttpStatusCode.BadRequest, resposta.StatusCode);
+        var corpo = await LerCorpoAsync(resposta);
+        Assert.IsTrue(corpo.GetProperty("errors").TryGetProperty("email", out _));
     }
 
     [TestMethod]
@@ -296,7 +405,7 @@ public sealed class TestesConta
             {
                 nomeCompleto = "Profissional Teste",
                 email,
-                telefone = "11999999999",
+                telefone = AuthTestHelper.NovoTelefone(),
                 senha,
                 confirmarSenha = senha
             })).StatusCode);
@@ -393,18 +502,18 @@ public sealed class TestesConta
             Task.FromResult(ResultadoAlteracaoSenha.Sucesso);
     }
 
-    private static object RegistroCliente(string email) => new
+    private static object RegistroCliente(string email, string? telefone = null) => new
     {
         nomeCompleto = "Nome Teste",
         email,
-        telefone = "11999999999"
+        telefone = telefone ?? AuthTestHelper.NovoTelefone()
     };
 
-    private static object RegistroProfissional(string email) => new
+    private static object RegistroProfissional(string email, string? telefone = null) => new
     {
         nomeCompleto = "Nome Teste",
         email,
-        telefone = "11999999999",
+        telefone = telefone ?? AuthTestHelper.NovoTelefone(),
         senha = "Senha123",
         confirmarSenha = "Senha123"
     };
@@ -475,5 +584,24 @@ public sealed class TestesConta
         var usuarios = escopo.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<Usuario>>();
         return await usuarios.FindByEmailAsync(email)
             ?? throw new InvalidOperationException($"Usuário {email} não encontrado.");
+    }
+
+    private static async Task<int> ContarUsuariosPorEmailAsync(
+        WebApplicationFactory<Program> fabrica, string email)
+    {
+        using var escopo = fabrica.Services.CreateScope();
+        var contexto = escopo.ServiceProvider.GetRequiredService<ContextoPontoBarber>();
+        // O Identity persiste o e-mail normalizado em maiúsculas; normaliza o
+        // parâmetro fora da consulta para manter a expressão traduzível pelo EF.
+        var normalizado = email.Trim().ToUpperInvariant();
+        return await contexto.Users.CountAsync(usuario => usuario.NormalizedEmail == normalizado);
+    }
+
+    private static async Task<int> ContarUsuariosPorTelefoneAsync(
+        WebApplicationFactory<Program> fabrica, string telefone)
+    {
+        using var escopo = fabrica.Services.CreateScope();
+        var contexto = escopo.ServiceProvider.GetRequiredService<ContextoPontoBarber>();
+        return await contexto.Users.CountAsync(usuario => usuario.PhoneNumber == telefone);
     }
 }

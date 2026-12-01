@@ -239,7 +239,7 @@ public sealed class TestesCarga
         var email = $"carga-{Guid.NewGuid():N}@exemplo.com";
         const string senha = "Senha123";
         await EnviarAsync(cliente, HttpMethod.Post, "/api/v1/auth/cadastro/profissional",
-            new { nomeCompleto = "Dono Carga", email, telefone = "11999999999", senha, confirmarSenha = senha },
+            new { nomeCompleto = "Dono Carga", email, telefone = AuthTestHelper.NovoTelefone(), senha, confirmarSenha = senha },
             await ObterCsrfAsync(cliente));
         await EnviarAsync(cliente, HttpMethod.Post, "/api/v1/auth/login", new { email, senha },
             await ObterCsrfAsync(cliente));
