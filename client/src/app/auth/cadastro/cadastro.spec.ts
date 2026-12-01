@@ -1,10 +1,11 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 
 import { violacoesCriticas } from '../../../testing/axe';
+import { interceptorErro } from '../../core/http/interceptor-erro';
 import { Cadastro } from './cadastro';
 
 @Component({
@@ -28,7 +29,7 @@ describe('Cadastro', () => {
       imports: [Host],
       providers: [
         provideZonelessChangeDetection(),
-        provideHttpClient(),
+        provideHttpClient(withInterceptors([interceptorErro])),
         provideHttpClientTesting(),
       ],
     }).compileComponents();
@@ -114,6 +115,112 @@ describe('Cadastro', () => {
     http.verify();
   });
 
+  it.each(['a@', '@exemplo.com', 'a@@exemplo.com', 'a@exemplo'])(
+    'should reject invalid email %s before sending',
+    async (emailInvalido) => {
+      const elemento = await criar();
+      await preencher(elemento);
+      const email = elemento.querySelector<HTMLInputElement>('input#email')!;
+      email.value = emailInvalido;
+      email.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+
+      elemento.querySelector<HTMLFormElement>('form')?.dispatchEvent(new Event('submit'));
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      http.expectNone('/api/v1/auth/cadastro/cliente');
+      expect(elemento.textContent).toContain('Informe um e-mail válido.');
+      http.verify();
+    },
+  );
+
+  it.each([
+    ['1133334444', '1133334444'],
+    ['11999999999', '11999999999'],
+  ])('should normalize the valid phone %s before sending', async (entrada, enviado) => {
+    const elemento = await criar();
+    await preencher(elemento);
+    const telefone = elemento.querySelector<HTMLInputElement>('input#telefone')!;
+    telefone.value = entrada;
+    telefone.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+
+    elemento.querySelector<HTMLFormElement>('form')?.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    const requisicao = http.expectOne('/api/v1/auth/cadastro/cliente');
+    expect(requisicao.request.body.telefone).toBe(enviado);
+    requisicao.flush(null, { status: 201, statusText: 'Created' });
+    http.verify();
+  });
+
+  it.each(['119999999', '10999999999'])(
+    'should reject the incomplete or invalid phone %s before sending',
+    async (telefoneInvalido) => {
+      const elemento = await criar();
+      await preencher(elemento);
+      const telefone = elemento.querySelector<HTMLInputElement>('input#telefone')!;
+      telefone.value = telefoneInvalido;
+      telefone.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+
+      elemento.querySelector<HTMLFormElement>('form')?.dispatchEvent(new Event('submit'));
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      http.expectNone('/api/v1/auth/cadastro/cliente');
+      expect(elemento.textContent).toContain(
+        'Informe um telefone válido com DDD (10 ou 11 dígitos).',
+      );
+      http.verify();
+    },
+  );
+
+  it('should limit the phone input to 11 digits', async () => {
+    const elemento = await criar();
+    await preencher(elemento);
+    const telefone = elemento.querySelector<HTMLInputElement>('input#telefone')!;
+    telefone.value = '1199999999999';
+    telefone.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    elemento.querySelector<HTMLFormElement>('form')?.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    const requisicao = http.expectOne('/api/v1/auth/cadastro/cliente');
+    expect(requisicao.request.body.telefone).toHaveLength(11);
+    requisicao.flush(null, { status: 201, statusText: 'Created' });
+    http.verify();
+  });
+
+  it.each([
+    ['email', 'identity.email_duplicate', 'Este e-mail já está cadastrado.'],
+    ['telefone', 'identity.phone_duplicate', 'Este telefone já está cadastrado.'],
+  ])('should show a clear error for duplicate %s', async (campo, codigo, mensagem) => {
+    const elemento = await criar();
+    await preencher(elemento);
+
+    elemento.querySelector<HTMLFormElement>('form')?.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    const requisicao = http.expectOne('/api/v1/auth/cadastro/cliente');
+    requisicao.flush(
+      { status: 409, code: codigo, detail: mensagem, title: 'Conflito' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(elemento.textContent).toContain(mensagem);
+    expect(fixture.componentInstance.entrar()).toBe(false);
+    expect(elemento.querySelector<HTMLInputElement>('input#nome')?.value).toBe('Nome Teste');
+    expect(
+      campo === 'email'
+        ? elemento.querySelector<HTMLInputElement>('input#email')?.value
+        : elemento.querySelector<HTMLInputElement>('input#telefone')?.value,
+    ).toBeTruthy();
+    http.verify();
+  });
+
   it('should keep fields and stay on cadastro when API fails', async () => {
     const elemento = await criar();
     await preencher(elemento);
@@ -131,7 +238,9 @@ describe('Cadastro', () => {
     expect(fixture.componentInstance.entrar()).toBe(false);
     expect(elemento.querySelector<HTMLInputElement>('input#nome')?.value).toBe('Nome Teste');
     expect(elemento.querySelector<HTMLInputElement>('input#email')?.value).toBe('novo@exemplo.com');
-    expect(elemento.querySelector<HTMLInputElement>('input#telefone')?.value).toBe('11999999999');
+    expect(elemento.querySelector<HTMLInputElement>('input#telefone')?.value).toBe(
+      '(11) 99999-9999',
+    );
     http.verify();
   });
 
@@ -149,8 +258,18 @@ describe('Cadastro', () => {
     await fixture.whenStable();
 
     const requisicao = http.expectOne('/api/v1/auth/cadastro/profissional');
-    expect(requisicao.request.body.senha).toBe('Senha123');
+    expect(requisicao.request.body).toEqual({
+      nomeCompleto: 'Nome Teste',
+      email: 'novo@exemplo.com',
+      telefone: '11999999999',
+      senha: 'Senha123',
+      confirmarSenha: 'Senha123',
+    });
+    expect(fixture.componentInstance.entrar()).toBe(false);
     requisicao.flush(null, { status: 201, statusText: 'Created' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.entrar()).toBe(true);
     http.verify();
   });
 

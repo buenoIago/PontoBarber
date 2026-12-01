@@ -33,11 +33,17 @@ export class Bloqueios implements OnInit {
   readonly erro = this.servico.erro;
   readonly sucesso = this.servico.sucesso;
 
-  readonly eProprietario = computed(
-    () =>
-      this.auth.conta()?.tipo === 'Professional' &&
-      this.barbearias.barbearia()?.codigoConvite != null,
-  );
+  readonly eProprietario = computed(() => {
+    const conta = this.auth.conta();
+    if (conta?.tipo !== 'Professional') return false;
+
+    const vinculo = this.barbearias.vinculo();
+    if (vinculo) return vinculo.cargo === 'Proprietario';
+
+    const barbearia = this.barbearias.barbearia();
+    const barbeariaId = this.barbearias.barbeariaId();
+    return barbearia != null && barbearia.id === barbeariaId && barbearia.codigoConvite != null;
+  });
   readonly profissionalId = computed(() =>
     this.eProprietario()
       ? this.selecionadoId()

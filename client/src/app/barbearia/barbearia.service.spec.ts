@@ -158,4 +158,91 @@ describe('BarbeariaService', () => {
 
     http.expectOne('/api/v1/barbearias/b1/profissionais').flush([]);
   });
+
+  it('should clear stale barbershop when selecting vinculo of another barbershop', () => {
+    servico.criar({
+      nome: 'Central',
+      telefoneComercial: '(11) 99999-9999',
+      emailComercial: 'contato@exemplo.com',
+      cidade: 'São Paulo',
+      endereco: 'Rua Um, 1',
+      instagram: null,
+      fusoHorarioId: 'America/Sao_Paulo',
+    });
+    http.expectOne('/api/v1/barbearias').flush({ id: 'b1', codigoConvite: 'ABC23456' });
+    expect(servico.barbearia()?.codigoConvite).toBe('ABC23456');
+
+    servico.selecionarVinculo({
+      id: 'v2',
+      barbeariaId: 'b2',
+      profissionalId: 'p2',
+      cargo: 'Barbeiro',
+      situacao: 'Ativo',
+    });
+
+    expect(servico.vinculo()?.cargo).toBe('Barbeiro');
+    expect(servico.barbeariaId()).toBe('b2');
+    expect(servico.barbearia()).toBeNull();
+    expect(servico.dadosPublicos()).toBeNull();
+    expect(servico.profissionais()).toEqual([]);
+  });
+
+  it('should keep barbershop when selecting vinculo of same barbershop', () => {
+    servico.criar({
+      nome: 'Central',
+      telefoneComercial: '(11) 99999-9999',
+      emailComercial: 'contato@exemplo.com',
+      cidade: 'São Paulo',
+      endereco: 'Rua Um, 1',
+      instagram: null,
+      fusoHorarioId: 'America/Sao_Paulo',
+    });
+    http.expectOne('/api/v1/barbearias').flush({ id: 'b1', codigoConvite: 'ABC23456' });
+
+    servico.selecionarVinculo({
+      id: 'v1',
+      barbeariaId: 'b1',
+      profissionalId: 'p1',
+      cargo: 'Proprietario',
+      situacao: 'Ativo',
+    });
+
+    expect(servico.barbeariaId()).toBe('b1');
+    expect(servico.barbearia()?.codigoConvite).toBe('ABC23456');
+  });
+
+  it('should clear stale barbershop when restoration leaves tenant unselected', () => {
+    servico.criar({
+      nome: 'Central',
+      telefoneComercial: '(11) 99999-9999',
+      emailComercial: 'contato@exemplo.com',
+      cidade: 'São Paulo',
+      endereco: 'Rua Um, 1',
+      instagram: null,
+      fusoHorarioId: 'America/Sao_Paulo',
+    });
+    http.expectOne('/api/v1/barbearias').flush({ id: 'b1', codigoConvite: 'ABC23456' });
+
+    servico.restaurarVinculos([
+      {
+        id: 'v1',
+        barbeariaId: 'b1',
+        profissionalId: 'p1',
+        cargo: 'Proprietario',
+        situacao: 'Ativo',
+      },
+      {
+        id: 'v2',
+        barbeariaId: 'b2',
+        profissionalId: 'p2',
+        cargo: 'Barbeiro',
+        situacao: 'Ativo',
+      },
+    ]);
+
+    expect(servico.barbeariaId()).toBeNull();
+    expect(servico.vinculo()).toBeNull();
+    expect(servico.barbearia()).toBeNull();
+    expect(servico.profissionais()).toEqual([]);
+  });
 });

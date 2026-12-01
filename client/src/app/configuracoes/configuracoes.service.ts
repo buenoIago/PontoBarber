@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
-import { finalize, type Observable } from 'rxjs';
+import { EMPTY, catchError, finalize, tap, type Observable } from 'rxjs';
 
 import { ErroApi } from '../core/http/erro-api';
 import {
@@ -53,15 +53,27 @@ export class ConfiguracoesService {
     );
   }
 
-  listarDisponibilidade(barbeariaId: string, profissionalId: string): void {
-    this.executar(
-      () =>
-        this.http.get<JanelaDisponibilidade[]>(
-          `/api/v1/barbearias/${barbeariaId}/profissionais/${profissionalId}/disponibilidade`,
-          { withCredentials: true },
-        ),
-      (resposta) => this.disponibilidadeState.set(resposta),
-    );
+  listarDisponibilidade(
+    barbeariaId: string,
+    profissionalId: string,
+  ): Observable<JanelaDisponibilidade[]> {
+    this.erroState.set(null);
+    this.carregandoState.set(true);
+    return this.http
+      .get<JanelaDisponibilidade[]>(
+        `/api/v1/barbearias/${barbeariaId}/profissionais/${profissionalId}/disponibilidade`,
+        { withCredentials: true },
+      )
+      .pipe(
+        tap((resposta) => this.disponibilidadeState.set(resposta ?? [])),
+        catchError((erro: unknown) => {
+          this.erroState.set(
+            erro instanceof ErroApi ? erro.message : 'Nǜo foi poss��vel concluir a opera��ǜo.',
+          );
+          return EMPTY;
+        }),
+        finalize(() => this.carregandoState.set(false)),
+      );
   }
 
   salvarDisponibilidade(
@@ -69,20 +81,29 @@ export class ConfiguracoesService {
     profissionalId: string,
     janelas: JanelaDisponibilidade[],
     sucesso?: () => void,
-  ): void {
-    this.executar(
-      () =>
-        this.http.put(
-          `/api/v1/barbearias/${barbeariaId}/profissionais/${profissionalId}/disponibilidade`,
-          janelas,
-          { withCredentials: true },
-        ),
-      (resposta) => {
-        this.disponibilidadeState.set(resposta as JanelaDisponibilidade[]);
-        this.sucessoState.set('Disponibilidade salva.');
-        sucesso?.();
-      },
-    );
+  ): Observable<JanelaDisponibilidade[]> {
+    this.erroState.set(null);
+    this.carregandoState.set(true);
+    return this.http
+      .put<JanelaDisponibilidade[]>(
+        `/api/v1/barbearias/${barbeariaId}/profissionais/${profissionalId}/disponibilidade`,
+        janelas,
+        { withCredentials: true },
+      )
+      .pipe(
+        tap((resposta) => {
+          this.disponibilidadeState.set(resposta ?? []);
+          this.sucessoState.set('Disponibilidade salva.');
+          sucesso?.();
+        }),
+        catchError((erro: unknown) => {
+          this.erroState.set(
+            erro instanceof ErroApi ? erro.message : 'Nǜo foi poss��vel concluir a opera��ǜo.',
+          );
+          return EMPTY;
+        }),
+        finalize(() => this.carregandoState.set(false)),
+      );
   }
 
   listarBloqueios(barbeariaId: string, profissionalId: string): void {

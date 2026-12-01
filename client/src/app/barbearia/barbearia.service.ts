@@ -80,12 +80,22 @@ export class BarbeariaService {
     // Nenhum vínculo ou mais de um: não escolher barbearia arbitrariamente.
     this.vinculoState.set(null);
     this.barbeariaIdState.set(null);
+    this.barbeariaState.set(null);
+    this.dadosPublicosState.set(null);
+    this.profissionaisState.set([]);
   }
 
   /** Seleção explícita quando o usuário possui mais de um vínculo ativo. */
   selecionarVinculo(vinculo: Vinculo): void {
+    const mudouBarbearia = this.barbeariaIdState() !== vinculo.barbeariaId;
     this.vinculoState.set(vinculo);
     this.barbeariaIdState.set(vinculo.barbeariaId);
+
+    if (mudouBarbearia) {
+      this.barbeariaState.set(null);
+      this.dadosPublicosState.set(null);
+      this.profissionaisState.set([]);
+    }
   }
 
   selecionar(barbeariaId: string): void {

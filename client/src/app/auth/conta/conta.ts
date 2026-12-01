@@ -10,6 +10,7 @@ import {
 import { Button } from '../../shared/ui/button/button';
 import { FormField } from '../../shared/ui/form-field/form-field';
 import { AuthService } from '../auth.service';
+import { normalizarEmail, normalizarTelefone } from '../validadores';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,10 +45,11 @@ export class Conta {
   }
 
   salvarDados(): void {
+    const telefone = normalizarTelefone(this.telefone());
     this.auth.atualizarPerfilCliente({
       nomeCompleto: this.nome().trim(),
-      email: this.email().trim(),
-      telefone: this.telefone().trim() || null,
+      email: normalizarEmail(this.email()),
+      telefone: telefone || null,
     });
   }
 

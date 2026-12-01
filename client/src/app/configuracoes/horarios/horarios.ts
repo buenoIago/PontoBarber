@@ -10,14 +10,12 @@ import {
 import { AuthService } from '../../auth/auth.service';
 import { BarbeariaService } from '../../barbearia/barbearia.service';
 import { Button } from '../../shared/ui/button/button';
-import { EmptyState } from '../../shared/ui/empty-state/empty-state';
-import { Table } from '../../shared/ui/table/table';
 import { DIAS_SEMANA, type DiaFuncionamento } from '../configuracoes.models';
 import { ConfiguracoesService } from '../configuracoes.service';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, EmptyState, Table],
+  imports: [Button],
   selector: 'app-horarios-config',
   templateUrl: './horarios.html',
 })
@@ -32,11 +30,17 @@ export class Horarios implements OnInit {
   readonly erro = this.servico.erro;
   readonly sucesso = this.servico.sucesso;
 
-  readonly eProprietario = computed(
-    () =>
-      this.auth.conta()?.tipo === 'Professional' &&
-      this.barbearias.barbearia()?.codigoConvite != null,
-  );
+  readonly eProprietario = computed(() => {
+    const conta = this.auth.conta();
+    if (conta?.tipo !== 'Professional') return false;
+
+    const vinculo = this.barbearias.vinculo();
+    if (vinculo) return vinculo.cargo === 'Proprietario';
+
+    const barbearia = this.barbearias.barbearia();
+    const barbeariaId = this.barbearias.barbeariaId();
+    return barbearia != null && barbearia.id === barbeariaId && barbearia.codigoConvite != null;
+  });
 
   readonly editando = signal(false);
   readonly rascunho = signal<DiaFuncionamento[]>([]);
@@ -52,7 +56,17 @@ export class Horarios implements OnInit {
 
   iniciarEdicao(): void {
     this.servico.limparMensagens();
-    this.rascunho.set(this.horarios().map((dia) => ({ ...dia })));
+    const salvos = this.horarios();
+    this.rascunho.set(
+      salvos.length === 7
+        ? salvos.map((dia) => ({ ...dia }))
+        : DIAS_SEMANA.map((dia) => ({
+            diaSemana: dia.numero,
+            abreAs: null,
+            fechaAs: null,
+            fechado: true,
+          })),
+    );
     this.editando.set(true);
   }
 

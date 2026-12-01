@@ -121,8 +121,11 @@ export class App {
       }
       this.notificacoes.iniciarPolling();
       const atual = this.telaState();
-      if (atual === 'escolha' || atual === 'cadastro' || atual === 'login' || atual === 'otp')
-        this.telaState.set('conta');
+      if (atual === 'escolha' || atual === 'cadastro' || atual === 'login' || atual === 'otp') {
+        // Profissionais entram no dashboard; clientes seguem na área do cliente.
+        const destino: Tela = this.conta()?.tipo === 'Professional' ? 'dashboard' : 'conta';
+        this.telaState.set(destino);
+      }
     });
 
     // A transição só acontece após a confirmação do envio pelo backend:

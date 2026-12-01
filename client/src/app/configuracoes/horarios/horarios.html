@@ -6,7 +6,9 @@
     </div>
     @if (eProprietario() && !editando()) {
       <div class="pb-acoes">
-        <app-button tamanho="sm" (click)="iniciarEdicao()">Editar horários</app-button>
+        <app-button tamanho="sm" (click)="iniciarEdicao()">{{
+          horarios().length === 0 ? 'Configurar horários' : 'Editar horários'
+        }}</app-button>
       </div>
     }
   </header>
@@ -20,13 +22,18 @@
 
   @if (carregando()) {
     <p class="text-body-secondary mt-4" role="status">Carregando horários...</p>
-  } @else if (horarios().length === 0) {
+  } @else if (horarios().length === 0 && !editando()) {
     <div class="pb-config-vazio" role="status">
       <span class="pb-config-vazio-icone" aria-hidden="true"><i class="bi bi-clock"></i></span>
       <div>
         <p class="fw-semibold mb-1">Nenhum horário configurado</p>
         <p class="text-body-secondary small mb-0">Os horários da barbearia aparecerão aqui.</p>
       </div>
+      @if (eProprietario()) {
+        <div class="pb-acoes">
+          <app-button tamanho="sm" (click)="iniciarEdicao()">Configurar horários</app-button>
+        </div>
+      }
     </div>
   } @else {
     <div class="pb-dias mt-4">
@@ -35,7 +42,7 @@
         <div class="pb-dia" [class.pb-dia--fechado]="atual?.fechado">
           <span class="pb-dia-nome">{{ dia.nome }}</span>
 
-          @if (editando() && eProprietario()) {
+          @if (editando()) {
             @let diaEditado = rascunho().find((item) => item.diaSemana === dia.numero);
             <div class="pb-dia-horarios">
               <div class="pb-dia-edicao">
@@ -92,7 +99,7 @@
       }
     </div>
 
-    @if (editando() && eProprietario()) {
+    @if (editando()) {
       <div class="pb-config-acoes">
         <app-button (click)="salvar()" [desabilitado]="carregando()">Salvar horários</app-button>
         <app-button variante="outline" (click)="cancelar()">Cancelar</app-button>

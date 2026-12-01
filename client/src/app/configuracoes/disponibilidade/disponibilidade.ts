@@ -41,11 +41,17 @@ export class Disponibilidade implements OnInit {
   readonly erro = this.servico.erro;
   readonly sucesso = this.servico.sucesso;
 
-  readonly eProprietario = computed(
-    () =>
-      this.auth.conta()?.tipo === 'Professional' &&
-      this.barbearias.barbearia()?.codigoConvite != null,
-  );
+  readonly eProprietario = computed(() => {
+    const conta = this.auth.conta();
+    if (conta?.tipo !== 'Professional') return false;
+
+    const vinculo = this.barbearias.vinculo();
+    if (vinculo) return vinculo.cargo === 'Proprietario';
+
+    const barbearia = this.barbearias.barbearia();
+    const barbeariaId = this.barbearias.barbeariaId();
+    return barbearia != null && barbearia.id === barbeariaId && barbearia.codigoConvite != null;
+  });
   readonly eBarbeiro = computed(
     () => this.auth.conta()?.tipo === 'Professional' && !this.eProprietario(),
   );
@@ -65,21 +71,12 @@ export class Disponibilidade implements OnInit {
       const barbeariaId = this.barbearias.barbeariaId();
       if (!id || !barbeariaId) return;
 
-      this.servico.listarDisponibilidade(barbeariaId, id);
-    });
-
-    effect(() => {
-      const janelas = this.janelas();
-      this.formulario.set(
-        DIAS_SEMANA.map((dia) => {
-          const janela = janelas.find((item) => item.diaSemana === dia.numero);
-          return {
-            diaSemana: dia.numero,
-            iniciaEm: janela ? janela.iniciaEm.slice(0, 5) : '',
-            terminaEm: janela ? janela.terminaEm.slice(0, 5) : '',
-          };
-        }),
-      );
+      this.servico.listarDisponibilidade(barbeariaId, id).subscribe({
+        next: (janelas) => {
+          if (this.profissionalId() !== id || this.barbearias.barbeariaId() !== barbeariaId) return;
+          this.formulario.set(this.paraFormulario(janelas));
+        },
+      });
     });
   }
 
@@ -120,6 +117,19 @@ export class Disponibilidade implements OnInit {
       }));
 
     this.servico.limparMensagens();
-    this.servico.salvarDisponibilidade(barbeariaId, profissionalId, janelas);
+    this.servico.salvarDisponibilidade(barbeariaId, profissionalId, janelas).subscribe({
+      next: (resposta) => this.formulario.set(this.paraFormulario(resposta ?? [])),
+    });
+  }
+
+  private paraFormulario(janelas: JanelaDisponibilidade[]): JanelaFormulario[] {
+    return DIAS_SEMANA.map((dia) => {
+      const janela = janelas.find((item) => item.diaSemana === dia.numero);
+      return {
+        diaSemana: dia.numero,
+        iniciaEm: janela ? janela.iniciaEm.slice(0, 5) : '',
+        terminaEm: janela ? janela.terminaEm.slice(0, 5) : '',
+      };
+    });
   }
 }

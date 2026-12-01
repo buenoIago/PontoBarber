@@ -60,10 +60,13 @@ export class AuthService {
     );
   }
 
-  cadastrarProfissional(dados: RegistroProfissional): void {
+  cadastrarProfissional(dados: RegistroProfissional, concluido?: () => void): void {
     this.executar(
       () => this.http.post('/api/v1/auth/cadastro/profissional', dados, { withCredentials: true }),
-      () => this.sucessoState.set('Cadastro realizado. Entre com seu e-mail e senha.'),
+      () => {
+        this.sucessoState.set('Cadastro realizado. Entre com seu e-mail e senha.');
+        concluido?.();
+      },
     );
   }
 

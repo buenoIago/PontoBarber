@@ -32,6 +32,8 @@ const MENSAGENS: Record<string, string> = {
   'tenant.forbidden': 'Você não possui vínculo com esta barbearia.',
   'tenant.invite_conflict': 'Este convite já foi utilizado.',
   'validation.failed': 'Revise os campos informados.',
+  'identity.email_duplicate': 'Este e-mail já está cadastrado.',
+  'identity.phone_duplicate': 'Este telefone já está cadastrado.',
   'schedule.slot_unavailable': 'Este horário já está ocupado.',
   'schedule.outside_business_hours': 'O horário está fora do funcionamento da barbearia.',
   'schedule.outside_availability': 'O profissional não está disponível neste horário.',
