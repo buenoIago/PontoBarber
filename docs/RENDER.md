@@ -48,7 +48,7 @@ contexto de build ficarão errados. Deixe em branco.
 
 | Variável | Obrigatória? | Valor ou orientação | Finalidade |
 |---|---|---|---|
-| `ASPNETCORE_ENVIRONMENT` | Sim | `Production` | Desliga Swagger/ambiente de dev e aplica validação HTTPS do CORS |
+| `ASPNETCORE_ENVIRONMENT` | Sim | `Production` | Aplica comportamento de produção, incluindo validação HTTPS do CORS |
 | `ASPNETCORE_URLS` | Sim | `http://+:10000` | Faz a API escutar na porta do Render (substitui o padrão 8080 da imagem) |
 | `ConnectionStrings__DefaultConnection` | Sim | Connection string do pooler do Neon, obtida no painel do Neon; nunca registrá-la no repositório | Acesso ao banco |
 | `CORS__OrigensPermitidas` | Sim, quando o frontend existir | Origem exata da Vercel, por exemplo `https://<APP>.vercel.app`; sem curingas e com HTTPS em produção | Autoriza o browser do frontend |

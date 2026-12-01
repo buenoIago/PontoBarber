@@ -380,7 +380,7 @@ Módulos de domínio mapeados a partir do PRD:
 | Limpeza controlada do banco de testes | — (SQL Server + Testcontainers) | Isolamento entre testes | Banco exclusivo por teste, criado e removido explicitamente | Respawn — substituído em ADR-032; banco em memória — sem fidelidade | Integrado |
 | APIs nativas JavaScript/TypeScript (`Date`, `Intl`) | ES2022 / `Intl` | Datas e fusos no frontend | `date-fns` / `@date-fns/tz` → `Date` e `Intl` nativos, utilizando `Intl.DateTimeFormat` e a opção `timeZone` com identificadores IANA da barbearia (ADR-034) | Moment.js — legado e maior | Integrado |
 
-**Correção de segurança (17/11/2026):** o template `webapi` do .NET 10 adicionou `Microsoft.AspNetCore.OpenApi` 10.0.3, que referencia `Microsoft.OpenApi` 2.0.0. Essa versão é afetada por **CVE-2026-49451** (`GHSA-v5pm-xwqc-g5wc`, severidade alta): um documento OpenAPI com referência circular de schema pode causar *stack overflow* e encerrar o processo durante o parsing. O restore passou a emitir `NU1903`. A versão de `Microsoft.OpenApi` foi fixada em **2.7.5**, primeira versão corrigida da linha 2.x; a linha 3.x também corrige (3.5.4+), mas não é compatível com o runtime atual. A documentação permanece exposta apenas em Development e Staging.
+**Correção de segurança (17/11/2026):** o template `webapi` do .NET 10 adicionou `Microsoft.AspNetCore.OpenApi` 10.0.3, que referencia `Microsoft.OpenApi` 2.0.0. Essa versão é afetada por **CVE-2026-49451** (`GHSA-v5pm-xwqc-g5wc`, severidade alta): um documento OpenAPI com referência circular de schema pode causar *stack overflow* e encerrar o processo durante o parsing. O restore passou a emitir `NU1903`. A versão de `Microsoft.OpenApi` foi fixada em **2.7.5**, primeira versão corrigida da linha 2.x; a linha 3.x também corrige (3.5.4+), mas não é compatível com o runtime atual. A documentação OpenAPI/Swagger também fica disponível em produção para consulta da API publicada.
 
 **Decisão x estado atual (OpenAPI):** a decisão aprovada no ADR-007 e registrada na lista oficial de tecnologias é `Swashbuckle.AspNetCore`/OpenAPI para documentação e geração de clientes. Atualmente o projeto referencia `Microsoft.AspNetCore.OpenApi` 10.0.3, dependência transitiva do template `webapi` do .NET 10, com `Microsoft.OpenApi` 2.7.5 fixado por segurança. Esse fato descreve **apenas o estado atual da implementação** e não substitui a decisão aprovada. Nenhuma dependência é alterada por esta correção documental; a consolidação entre implementação e decisão ocorrerá na tarefa de documentação da API.
 
@@ -402,7 +402,7 @@ Bibliotecas deliberadamente ausentes:
 | Nginx | Substituído pelo ASP.NET Core servindo os arquivos estáticos da SPA (ADR-033) |
 | `date-fns` + `@date-fns/tz` | Substituídos por `Date` e `Intl` nativos com fusos IANA (ADR-034) |
 | Quartz.NET | Rejeitado em ADR-009; a estratégia de scheduler permanece pendente (ADR-027) |
-| Swagger UI em produção | Exposto apenas em Development e Staging |
+| Swagger UI em produção | Exposto para consulta da documentação; endpoints protegidos continuam exigindo autenticação e CSRF |
 
 **Ferramentas complementares autorizadas:** Vitest (testes de unidade/componente frontend), axe-core (acessibilidade), k6 (testes de carga), OWASP ZAP (análise de segurança) e `Swashbuckle.AspNetCore`/OpenAPI (decisão aprovada no ADR-007) são mantidos por decisão explícita, ainda que não constem da lista oficial de tecnologias. Nenhuma ferramenta semelhante será adicionada sem autorização.
 
