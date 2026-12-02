@@ -79,6 +79,17 @@ export class Agenda implements OnInit {
     };
   });
 
+  readonly periodoLabel = computed(() => {
+    const { de, ate } = this.periodo();
+    if (this.visao() === 'dia') return this.formatarDataLocal(de);
+    if (this.visao() === 'mes') {
+      const [ano, mes] = de.split('-').map(Number);
+      const fimMes = new Date(ano, mes, 0);
+      return `${this.formatarDataLocal(de)} a ${this.formatarDataLocal(this.paraData(fimMes))}`;
+    }
+    return `${this.formatarDataLocal(de)} a ${this.formatarDataLocal(ate)}`;
+  });
+
   readonly eventos = computed<EventoAgenda[]>(() => {
     const agendamentos = this.agenda().map((item) => ({
       id: item.id,
@@ -141,12 +152,25 @@ export class Agenda implements OnInit {
 
   formatarHora(instant: string): string {
     return new Intl.DateTimeFormat('pt-BR', {
-      day: '2-digit',
-      month: '2-digit',
       hour: '2-digit',
       minute: '2-digit',
       timeZone: this.fuso() || undefined,
     }).format(new Date(instant));
+  }
+
+  formatarDataLocal(data: string): string {
+    const [ano, mes, dia] = data.split('-').map(Number);
+    return new Intl.DateTimeFormat('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    }).format(new Date(ano, mes - 1, dia));
+  }
+
+  classeSituacao(situacao: string): string {
+    if (situacao === 'Confirmado' || situacao === 'Concluido') return 'pb-estado--ativo';
+    if (situacao === 'Cancelado' || situacao === 'NaoCompareceu') return 'pb-estado--erro';
+    return '';
   }
 
   private carregar(): void {

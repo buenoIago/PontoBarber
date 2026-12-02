@@ -1,290 +1,327 @@
-<section class="mx-auto" style="max-width: 44rem">
-  <app-button variante="outline" tamanho="sm" (click)="voltarParaOrigem()">Voltar</app-button>
-  <h1 class="h3 mt-2">Detalhes do agendamento</h1>
+<section class="pb-internas mx-auto">
+  <header>
+    <app-button variante="outline" tamanho="sm" (click)="voltarParaOrigem()">Voltar</app-button>
+    <div>
+      <h1 class="h3 mb-1">Detalhes do agendamento</h1>
+    </div>
+  </header>
 
   @if (erro()) {
-    <div class="alert alert-danger" role="alert">{{ erro() }}</div>
+    <div class="alert alert-danger mt-4" role="alert">{{ erro() }}</div>
   }
   @if (sucesso()) {
-    <div class="alert alert-success" role="status">{{ sucesso() }}</div>
+    <div class="alert alert-success mt-4" role="status">{{ sucesso() }}</div>
   }
   @if (carregando()) {
-    <p role="status">Carregando...</p>
+    <p class="mt-4" role="status">Carregando...</p>
   }
 
   @if (detalhe(); as agendamento) {
-    <div class="card mb-3">
-      <div class="card-body">
-        <h2 class="h5">{{ agendamento.nomeServico }}</h2>
-        <p class="mb-1"><strong>Início:</strong> {{ formatar(agendamento.iniciaEmUtc) }}</p>
-        <p class="mb-1">
-          <strong>Término previsto:</strong> {{ formatar(agendamento.terminaEmUtc) }}
-        </p>
-        <p class="mb-1"><strong>Valor:</strong> R$ {{ agendamento.preco.toFixed(2) }}</p>
-        <p>
-          <strong>Situação:</strong>
+    <div class="pb-painel mt-4">
+      <div class="d-flex flex-wrap gap-3">
+        <div>
+          <h2 class="h4 mb-1">{{ agendamento.nomeServico }}</h2>
+          <p class="small mb-0">Agendamento #{{ agendamento.id.slice(0, 8) }}</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
           <span
-            [class]="
-              'badge ' +
-              (agendamento.situacao === 'Cancelado' || agendamento.situacao === 'NaoCompareceu'
-                ? 'text-bg-danger'
-                : agendamento.situacao === 'EmAndamento'
-                  ? 'text-bg-warning'
-                  : agendamento.situacao === 'Concluido'
-                    ? 'text-bg-primary'
-                    : 'text-bg-success')
+            class="pb-estado"
+            [class.pb-estado--ativo]="
+              agendamento.situacao === 'Confirmado' || agendamento.situacao === 'Concluido'
             "
+            [class.pb-estado--erro]="
+              agendamento.situacao === 'Cancelado' || agendamento.situacao === 'NaoCompareceu'
+            "
+            >{{ agendamento.situacao }}</span
           >
-            {{ agendamento.situacao }}
-          </span>
-        </p>
+          <span
+            class="pb-estado"
+            [class.pb-estado--ativo]="agendamento.situacaoPagamento === 'Pago'"
+            >{{ agendamento.situacaoPagamento || 'Pendente' }}</span
+          >
+        </div>
+      </div>
+      <dl class="pb-dados mt-3 mb-0">
+        <div class="pb-dados-linha">
+          <dt>Início</dt>
+          <dd>{{ formatar(agendamento.iniciaEmUtc) }}</dd>
+        </div>
+        <div class="pb-dados-linha">
+          <dt>Término previsto</dt>
+          <dd>{{ formatar(agendamento.terminaEmUtc) }}</dd>
+        </div>
+        <div class="pb-dados-linha">
+          <dt>Valor</dt>
+          <dd>R$ {{ agendamento.preco.toFixed(2) }}</dd>
+        </div>
         @if (agendamento.inicioRealUtc) {
-          <p class="mb-1">
-            <strong>Início real:</strong> {{ formatar(agendamento.inicioRealUtc) }}
-          </p>
+          <div class="pb-dados-linha">
+            <dt>Início real</dt>
+            <dd>{{ formatar(agendamento.inicioRealUtc) }}</dd>
+          </div>
         }
         @if (agendamento.fimRealUtc) {
-          <p class="mb-1"><strong>Fim real:</strong> {{ formatar(agendamento.fimRealUtc) }}</p>
+          <div class="pb-dados-linha">
+            <dt>Fim real</dt>
+            <dd>{{ formatar(agendamento.fimRealUtc) }}</dd>
+          </div>
         }
-        <p>
-          <strong>Pagamento:</strong>
-          <span
-            [class]="
-              'badge ' +
-              (agendamento.situacaoPagamento === 'Pago' ? 'text-bg-success' : 'text-bg-secondary')
-            "
-          >
-            {{ agendamento.situacaoPagamento || 'Pendente' }}
-          </span>
+      </dl>
+      @if (agendamento.pagamento; as pagamento) {
+        <p class="small mt-3 mb-0">
+          Pagamento registrado: R$ {{ pagamento.valor.toFixed(2) }} — {{ pagamento.metodo }} —
+          {{ formatar(pagamento.registradoEmUtc) }}
         </p>
-        @if (agendamento.pagamento; as pagamento) {
-          <p class="text-body-secondary mb-1">
-            R$ {{ pagamento.valor.toFixed(2) }} · {{ pagamento.metodo }} ·
-            {{ formatar(pagamento.registradoEmUtc) }}
-          </p>
-        } @else if (agendamento.situacao === 'Concluido') {
-          <p class="text-body-secondary">Atendimento finalizado sem pagamento registrado.</p>
-        }
-        @if (agendamento.situacao === 'Cancelado') {
-          <p class="text-body-secondary mb-0">
-            Cancelado em {{ formatar(agendamento.canceladoEmUtc) }} —
-            {{ agendamento.motivoCancelamento || 'sem motivo' }}
-          </p>
-        } @else if (agendamento.situacao === 'NaoCompareceu') {
-          <p class="text-body-secondary mb-0">
-            O cliente não compareceu. Este estado é distinto de cancelamento.
-          </p>
-        }
-      </div>
+      } @else if (agendamento.situacao === 'Concluido') {
+        <p class="mt-3 mb-0">Atendimento finalizado sem pagamento registrado.</p>
+      }
+      @if (agendamento.situacao === 'Cancelado') {
+        <p class="mt-3 mb-0">
+          Cancelado em {{ formatar(agendamento.canceladoEmUtc) }} —
+          {{ agendamento.motivoCancelamento || 'sem motivo' }}
+        </p>
+      } @else if (agendamento.situacao === 'NaoCompareceu') {
+        <p class="mt-3 mb-0">O cliente não compareceu. Este estado é distinto de cancelamento.</p>
+      }
     </div>
 
     @if (eBarbeiro()) {
-      <h2 class="h5 mt-3">Atendimento</h2>
-      <div class="d-flex flex-wrap gap-2 mb-3">
-        @if (podeIniciar()) {
-          <app-button tamanho="sm" (click)="iniciar()">Iniciar atendimento</app-button>
-          <app-button variante="outline" tamanho="sm" (click)="registrarAusencia()">
-            Marcar não comparecimento
-          </app-button>
-        }
-        @if (podeConcluir()) {
-          <app-button tamanho="sm" (click)="concluir()">Concluir atendimento</app-button>
-        }
-        @if (!podeIniciar() && !podeConcluir()) {
-          <p class="text-body-secondary">
-            Nenhuma ação de atendimento disponível para o estado atual.
-          </p>
-        }
-      </div>
+      <section class="pb-painel mt-4">
+        <h2 id="secao-atendimento" class="h5 mb-3">Atendimento</h2>
+        <p class="small mb-3">Ações disponíveis conforme o estado atual do agendamento.</p>
+        <div class="d-flex flex-wrap gap-2">
+          @if (podeIniciar()) {
+            <app-button tamanho="sm" (click)="iniciar()">Iniciar atendimento</app-button>
+            <app-button variante="outline" tamanho="sm" (click)="registrarAusencia()"
+              >Marcar não comparecimento</app-button
+            >
+          }
+          @if (podeConcluir()) {
+            <app-button tamanho="sm" (click)="concluir()">Concluir atendimento</app-button>
+          }
+          @if (!podeIniciar() && !podeConcluir()) {
+            <p class="mb-0">Nenhuma ação de atendimento disponível para o estado atual.</p>
+          }
+        </div>
+      </section>
 
       @if (podePagar()) {
-        <h2 class="h5">Registrar pagamento</h2>
-        <div class="row g-2 align-items-end">
-          <div class="col-sm-4">
-            <app-form-field id="pagamento-valor" rotulo="Valor" [obrigatorio]="true">
-              <input
-                id="pagamento-valor"
-                type="number"
-                min="0"
-                step="0.01"
-                class="form-control"
-                [value]="valorPagamento()"
-                (input)="valorPagamento.set(+$any($event.target).value)"
-                required
-              />
-            </app-form-field>
-          </div>
-          <div class="col-sm-4">
-            <app-form-field id="pagamento-metodo" rotulo="Forma de pagamento" [obrigatorio]="true">
-              <select
+        <section class="pb-painel mt-4">
+          <h2 id="secao-pagamento" class="h5 mb-3">Registrar pagamento</h2>
+          <p class="small mb-3">Informe o valor e a forma de pagamento recebida.</p>
+          <div class="row g-3 align-items-end">
+            <div class="col-sm-4">
+              <app-form-field id="pagamento-valor" rotulo="Valor" [obrigatorio]="true">
+                <input
+                  id="pagamento-valor"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  class="form-control"
+                  [value]="valorPagamento()"
+                  (input)="valorPagamento.set(+$any($event.target).value)"
+                  required
+                />
+              </app-form-field>
+            </div>
+            <div class="col-sm-4">
+              <app-form-field
                 id="pagamento-metodo"
-                class="form-select"
-                [value]="metodoPagamento()"
-                (change)="metodoPagamento.set($any($event.target).value)"
-                required
+                rotulo="Forma de pagamento"
+                [obrigatorio]="true"
               >
-                <option value="Cash">Dinheiro</option>
-                <option value="Pix">Pix</option>
-                <option value="DebitCard">Cartão de débito</option>
-                <option value="CreditCard">Cartão de crédito</option>
-              </select>
-            </app-form-field>
+                <select
+                  id="pagamento-metodo"
+                  class="form-select"
+                  [value]="metodoPagamento()"
+                  (change)="metodoPagamento.set($any($event.target).value)"
+                  required
+                >
+                  <option value="Cash">Dinheiro</option>
+                  <option value="Pix">Pix</option>
+                  <option value="DebitCard">Cartão de débito</option>
+                  <option value="CreditCard">Cartão de crédito</option>
+                </select>
+              </app-form-field>
+            </div>
+            <div class="col-sm-4">
+              <div class="pb-acoes">
+                <app-button tamanho="sm" [desabilitado]="valorPagamento() < 0" (click)="pagar()"
+                  >Registrar pagamento</app-button
+                >
+              </div>
+            </div>
           </div>
-          <div class="col-sm-4">
-            <app-button tamanho="sm" [desabilitado]="valorPagamento() < 0" (click)="pagar()">
-              Registrar pagamento
-            </app-button>
-          </div>
-        </div>
+        </section>
       }
     }
 
     @if (eCliente()) {
-      <h2 class="h5">Sugestões recebidas</h2>
-      @if (pendentes().length === 0) {
-        <app-empty-state
-          titulo="Nenhuma sugestão pendente"
-          descricao="Novos horários sugeridos aparecerão aqui."
-        />
-      } @else {
-        @for (sugestao of pendentes(); track sugestao.id) {
-          <div class="card mb-2">
-            <div class="card-body">
-              <p class="mb-1">
-                <strong>Novo horário:</strong> {{ formatar(sugestao.inicioSugeridoUtc) }}
-              </p>
-              <p class="mb-1">{{ sugestao.motivo }}</p>
-              <p class="text-body-secondary">Válido até {{ formatar(sugestao.expiraEmUtc) }}</p>
-              <div class="d-flex gap-2">
-                <app-button tamanho="sm" (click)="responder(sugestao.id, true)">Aceitar</app-button>
-                <app-button variante="outline" tamanho="sm" (click)="responder(sugestao.id, false)">
-                  Rejeitar
-                </app-button>
+      <section class="pb-painel mt-4">
+        <h2 id="secao-sugestoes" class="h5 mb-3">Sugestões recebidas</h2>
+        @if (pendentes().length === 0) {
+          <app-empty-state
+            titulo="Nenhuma sugestão pendente"
+            descricao="Novos horários sugeridos aparecerão aqui."
+          />
+        } @else {
+          <div class="d-grid gap-3">
+            @for (sugestao of pendentes(); track sugestao.id) {
+              <div class="border rounded p-3">
+                <p class="mb-1">
+                  <strong>Novo horário:</strong> {{ formatar(sugestao.inicioSugeridoUtc) }}
+                </p>
+                <p class="mb-1">{{ sugestao.motivo }}</p>
+                <p class="small mb-3">Válido até {{ formatar(sugestao.expiraEmUtc) }}</p>
+                <div class="d-flex flex-wrap gap-2">
+                  <app-button tamanho="sm" (click)="responder(sugestao.id, true)"
+                    >Aceitar</app-button
+                  >
+                  <app-button
+                    variante="outline"
+                    tamanho="sm"
+                    (click)="responder(sugestao.id, false)"
+                    >Rejeitar</app-button
+                  >
+                </div>
               </div>
-            </div>
+            }
           </div>
         }
-      }
+      </section>
     }
 
     @if (agendamento.situacao === 'Confirmado') {
-      <h2 class="h5 mt-3">Alterar horário</h2>
-      <app-form-field id="detalhe-data" rotulo="Data">
-        <input
-          id="detalhe-data"
-          type="date"
-          class="form-control"
-          [value]="dataHorario()"
-          (input)="selecionarData($any($event.target).value)"
-        />
-      </app-form-field>
-      <app-form-field id="detalhe-horario" rotulo="Horário disponível">
-        <select
-          id="detalhe-horario"
-          class="form-select"
-          [value]="horario()"
-          (change)="horario.set($any($event.target).value)"
-        >
-          <option value="">Selecione</option>
-          @for (slot of slots(); track slot.startsAtUtc) {
-            <option [value]="slot.startsAtUtc">{{ formatar(slot.startsAtUtc) }}</option>
-          }
-        </select>
-      </app-form-field>
-
-      <div class="d-flex flex-wrap gap-2">
-        <app-button tamanho="sm" [desabilitado]="!horario()" (click)="remarcar()"
-          >Remarcar</app-button
-        >
-        @if (!eCliente()) {
-          <app-button
-            variante="outline"
-            tamanho="sm"
-            [desabilitado]="!horario()"
-            (click)="sugerir()"
-          >
-            Sugerir novo horário
-          </app-button>
-        }
-      </div>
-
-      @if (!eCliente()) {
-        <app-form-field
-          id="detalhe-motivo-sugestao"
-          rotulo="Motivo da sugestão"
-          [obrigatorio]="true"
-        >
-          <input
-            id="detalhe-motivo-sugestao"
-            class="form-control"
-            maxlength="500"
-            [value]="motivoSugestao()"
-            (input)="motivoSugestao.set($any($event.target).value)"
-            required
-          />
-        </app-form-field>
-      }
-
-      <div class="mt-3">
-        @if (!confirmandoCancelamento()) {
-          <app-button variante="secondary" tamanho="sm" (click)="confirmandoCancelamento.set(true)">
-            Cancelar agendamento
-          </app-button>
-        } @else {
-          <app-form-field id="detalhe-motivo-cancelamento" rotulo="Motivo do cancelamento">
-            <input
-              id="detalhe-motivo-cancelamento"
-              class="form-control"
-              maxlength="500"
-              [value]="motivoCancelamento()"
-              (input)="motivoCancelamento.set($any($event.target).value)"
-            />
-          </app-form-field>
-          <div class="d-flex gap-2">
-            <app-button variante="secondary" tamanho="sm" (click)="cancelar()"
-              >Confirmar cancelamento</app-button
+      <section class="pb-painel mt-4">
+        <h2 id="secao-horario" class="h5 mb-3">Alterar horário</h2>
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <app-form-field id="detalhe-data" rotulo="Data"
+              ><input
+                id="detalhe-data"
+                type="date"
+                class="form-control"
+                [value]="dataHorario()"
+                (input)="selecionarData($any($event.target).value)"
+            /></app-form-field>
+          </div>
+          <div class="col-sm-6">
+            <app-form-field id="detalhe-horario" rotulo="Horário disponível"
+              ><select
+                id="detalhe-horario"
+                class="form-select"
+                [value]="horario()"
+                (change)="horario.set($any($event.target).value)"
+              >
+                <option value="">Selecione</option>
+                @for (slot of slots(); track slot.startsAtUtc) {
+                  <option [value]="slot.startsAtUtc">{{ formatar(slot.startsAtUtc) }}</option>
+                }
+              </select></app-form-field
             >
+          </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-2">
+          <app-button tamanho="sm" [desabilitado]="!horario()" (click)="remarcar()"
+            >Remarcar</app-button
+          >
+          @if (!eCliente()) {
             <app-button
               variante="outline"
               tamanho="sm"
-              (click)="confirmandoCancelamento.set(false)"
+              [desabilitado]="!horario()"
+              (click)="sugerir()"
+              >Sugerir novo horário</app-button
             >
-              Voltar
-            </app-button>
+          }
+        </div>
+        @if (!eCliente()) {
+          <div class="mt-3">
+            <app-form-field
+              id="detalhe-motivo-sugestao"
+              rotulo="Motivo da sugestão"
+              [obrigatorio]="true"
+              ><input
+                id="detalhe-motivo-sugestao"
+                class="form-control"
+                maxlength="500"
+                [value]="motivoSugestao()"
+                (input)="motivoSugestao.set($any($event.target).value)"
+                required
+            /></app-form-field>
           </div>
         }
-      </div>
+        <div class="mt-4 pt-3 border-top">
+          @if (!confirmandoCancelamento()) {
+            <app-button
+              variante="secondary"
+              tamanho="sm"
+              (click)="confirmandoCancelamento.set(true)"
+              >Cancelar agendamento</app-button
+            >
+          } @else {
+            <app-form-field id="detalhe-motivo-cancelamento" rotulo="Motivo do cancelamento"
+              ><input
+                id="detalhe-motivo-cancelamento"
+                class="form-control"
+                maxlength="500"
+                [value]="motivoCancelamento()"
+                (input)="motivoCancelamento.set($any($event.target).value)"
+            /></app-form-field>
+            <div class="d-flex flex-wrap gap-2">
+              <app-button variante="secondary" tamanho="sm" (click)="cancelar()"
+                >Confirmar cancelamento</app-button
+              >
+              <app-button
+                variante="outline"
+                tamanho="sm"
+                (click)="confirmandoCancelamento.set(false)"
+                >Voltar</app-button
+              >
+            </div>
+          }
+        </div>
+      </section>
     }
 
-    <h2 class="h5 mt-4">Histórico</h2>
-    @if (historico().length === 0) {
-      <app-empty-state titulo="Sem eventos" descricao="O histórico deste agendamento está vazio." />
-    } @else {
-      <ol class="list-group list-group-numbered">
-        @for (evento of historico(); track evento.id) {
-          <li class="list-group-item d-flex justify-content-between align-items-start">
-            <div>
-              <strong>{{ rotuloEvento(evento.tipoEvento) }}</strong>
-              <div class="text-body-secondary">
-                {{ formatar(evento.ocorridoEmUtc) }}
-                @if (evento.detalhes) {
-                  — {{ evento.detalhes }}
-                }
+    <section class="pb-painel mt-4">
+      <h2 id="secao-historico" class="h5 mb-3">Histórico</h2>
+      @if (historico().length === 0) {
+        <app-empty-state
+          titulo="Sem eventos"
+          descricao="O histórico deste agendamento está vazio."
+        />
+      } @else {
+        <ol class="list-unstyled mb-0">
+          @for (evento of historico(); track evento.id) {
+            <li
+              class="d-flex flex-column flex-md-row justify-content-md-between gap-1 pb-2 border-bottom"
+            >
+              <div>
+                <strong class="d-block">{{ rotuloEvento(evento.tipoEvento) }}</strong>
+                <span class="small"
+                  >{{ formatar(evento.ocorridoEmUtc) }}
+                  @if (evento.detalhes) {
+                    — {{ evento.detalhes }}
+                  }
+                </span>
               </div>
-            </div>
-            @if (evento.novoInicioUtc) {
-              <span class="badge text-bg-light">{{ formatar(evento.novoInicioUtc) }}</span>
-            }
-          </li>
-        }
-      </ol>
-    }
+              @if (evento.novoInicioUtc) {
+                <span class="pb-estado">{{ formatar(evento.novoInicioUtc) }}</span>
+              }
+            </li>
+          }
+        </ol>
+      }
+    </section>
   } @else {
     @if (!carregando()) {
-      <app-empty-state
-        titulo="Agendamento não encontrado"
-        descricao="Selecione um agendamento para ver os detalhes."
-      />
+      <div class="pb-painel mt-4">
+        <app-empty-state
+          titulo="Agendamento não encontrado"
+          descricao="Selecione um agendamento para ver os detalhes."
+        />
+      </div>
     }
   }
 </section>
