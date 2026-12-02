@@ -109,12 +109,91 @@ describe('App', () => {
     fixture.destroy();
   });
 
-  it('keeps the customer area as the landing screen', () => {
+  it('opens Agendar when a customer session is restored', () => {
     const fixture = TestBed.createComponent(App);
     http.expectOne('/api/v1/auth/me').flush(contaCliente);
     TestBed.flushEffects();
 
-    expect(fixture.componentInstance.tela()).toBe('conta');
+    expect(fixture.componentInstance.tela()).toBe('agendar');
+    http.expectOne('/api/v1/barbearias/disponiveis').flush([]);
+    fixture.destroy();
+  });
+
+  it('opens Agendar after a successful customer login', () => {
+    const fixture = TestBed.createComponent(App);
+    http.expectOne('/api/v1/auth/me').flush(null, { status: 401, statusText: 'Unauthorized' });
+    TestBed.flushEffects();
+
+    TestBed.inject(AuthService).entrar({
+      email: 'cliente@exemplo.com',
+      senha: 'Senha123',
+    });
+    http.expectOne('/api/v1/auth/login').flush(null, { status: 204, statusText: 'No Content' });
+    http.expectOne('/api/v1/auth/me').flush(contaCliente);
+    TestBed.flushEffects();
+
+    expect(fixture.componentInstance.tela()).toBe('agendar');
+    http.expectOne('/api/v1/barbearias/disponiveis').flush([]);
+    fixture.destroy();
+  });
+
+  it('keeps the restored landing screen after a page reload simulation', () => {
+    const fixture = TestBed.createComponent(App);
+    http.expectOne('/api/v1/auth/me').flush(contaCliente);
+    TestBed.flushEffects();
+
+    expect(fixture.componentInstance.tela()).toBe('agendar');
+    http.expectOne('/api/v1/barbearias/disponiveis').flush([]);
+    fixture.destroy();
+
+    const recarregado = TestBed.createComponent(App);
+    http.expectOne('/api/v1/auth/me').flush(contaProfissional);
+    TestBed.flushEffects();
+    responderDashboard();
+
+    expect(recarregado.componentInstance.tela()).toBe('dashboard');
+    recarregado.destroy();
+  });
+
+  it('does not overwrite manual navigation after authentication', () => {
+    const fixture = TestBed.createComponent(App);
+    http.expectOne('/api/v1/auth/me').flush(contaProfissional);
+    TestBed.flushEffects();
+    responderDashboard();
+
+    fixture.componentInstance.abrirServicos();
+    expect(fixture.componentInstance.tela()).toBe('servicos');
+
+    TestBed.flushEffects();
+    fixture.detectChanges();
+    http.expectOne('/api/v1/barbearias/b1/servicos').flush([]);
+
+    expect(fixture.componentInstance.tela()).toBe('servicos');
+    fixture.destroy();
+  });
+
+  it('routes to the correct screen after logout and login with another profile', () => {
+    const fixture = TestBed.createComponent(App);
+    http.expectOne('/api/v1/auth/me').flush(contaProfissional);
+    TestBed.flushEffects();
+    responderDashboard();
+    expect(fixture.componentInstance.tela()).toBe('dashboard');
+
+    fixture.componentInstance.sair();
+    http.expectOne('/api/v1/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+    TestBed.flushEffects();
+    expect(fixture.componentInstance.tela()).toBe('escolha');
+
+    TestBed.inject(AuthService).entrar({
+      email: 'cliente@exemplo.com',
+      senha: 'Senha123',
+    });
+    http.expectOne('/api/v1/auth/login').flush(null, { status: 204, statusText: 'No Content' });
+    http.expectOne('/api/v1/auth/me').flush(contaCliente);
+    TestBed.flushEffects();
+
+    expect(fixture.componentInstance.tela()).toBe('agendar');
+    http.expectOne('/api/v1/barbearias/disponiveis').flush([]);
     fixture.destroy();
   });
 

@@ -122,8 +122,8 @@ export class App {
       this.notificacoes.iniciarPolling();
       const atual = this.telaState();
       if (atual === 'escolha' || atual === 'cadastro' || atual === 'login' || atual === 'otp') {
-        // Profissionais entram no dashboard; clientes seguem na área do cliente.
-        const destino: Tela = this.conta()?.tipo === 'Professional' ? 'dashboard' : 'conta';
+        // Profissionais entram no dashboard; clientes entram em Agendar.
+        const destino: Tela = this.conta()?.tipo === 'Professional' ? 'dashboard' : 'agendar';
         this.telaState.set(destino);
       }
     });

@@ -21,7 +21,9 @@ test('cadastro de cliente não solicita senha', async ({ page }) => {
   await page.locator('input#telefone').fill('11999999999');
 
   await page.getByRole('button', { name: 'Cadastrar' }).click();
-  await expect(page.locator('.alert')).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Criar conta' }).getByRole('alert'),
+  ).toBeVisible();
 });
 
 test('login de cliente solicita código por e-mail', async ({ page }) => {
