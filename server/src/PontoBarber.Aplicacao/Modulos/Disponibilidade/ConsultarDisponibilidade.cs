@@ -22,8 +22,8 @@ public sealed class ConsultarDisponibilidade(
     IBloqueioAgendaRepositorio bloqueios,
     IAgendamentoRepositorio agendamentos)
 {
-    private const int _janelaPadrao = 15;
-    private const int _limiteMaximo = 30;
+    private const int _janelaPadrao = 21;
+    private const int _limiteMaximo = 21;
 
     public async Task<DisponibilidadeResponse> ConsultarAsync(
         Guid barbeariaId,
@@ -149,7 +149,7 @@ public sealed class ConsultarDisponibilidade(
         return new DisponibilidadeResponse(data, barbearia.FusoHorarioId, distintos, distintos.Count > 0);
     }
 
-    /// <summary>Valida a janela padrão de 15 dias e o limite máximo de 30 dias.</summary>
+    /// <summary>Valida a janela de agendamento: hoje até 21 dias à frente, no fuso da barbearia.</summary>
     public static void ValidarJanela(DateOnly hoje, DateOnly data, int? dias)
     {
         var diasConsulta = dias ?? _janelaPadrao;
@@ -159,10 +159,10 @@ public sealed class ConsultarDisponibilidade(
                 ["dias"] = [$"Informe uma janela entre 1 e {_limiteMaximo} dias."]
             });
 
-        if (data < hoje || data > hoje.AddDays(diasConsulta))
+        if (data < hoje || data > hoje.AddDays(_limiteMaximo))
             throw new ExcecaoValidacaoAplicacao(new Dictionary<string, string[]>
             {
-                ["data"] = [$"A data deve estar entre {hoje:yyyy-MM-dd} e {hoje.AddDays(diasConsulta):yyyy-MM-dd}."]
+                ["data"] = [$"A data deve estar entre {hoje:yyyy-MM-dd} e {hoje.AddDays(_limiteMaximo):yyyy-MM-dd}."]
             });
     }
 

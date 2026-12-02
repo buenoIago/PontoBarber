@@ -151,7 +151,7 @@ public sealed class TestesConsultaDisponibilidade
     }
 
     [TestMethod]
-    public async Task Consultar_AlemDoLimiteDe30Dias_Retorna400()
+    public async Task Consultar_AlemDoLimiteDe21Dias_Retorna400()
     {
         using var fabrica = CriarFabricaComBanco();
         CriarSchema(fabrica);
@@ -161,10 +161,31 @@ public sealed class TestesConsultaDisponibilidade
         var (profissionalId, servicoId, _) = await PrepararConfiguracaoAsync(fabrica, cliente, barbearia.Id);
 
         var resposta = await cliente.GetAsync(
-            Url(barbearia.Id, servicoId, profissionalId, HojeNaBarbearia().AddDays(31), 31));
+            Url(barbearia.Id, servicoId, profissionalId, HojeNaBarbearia().AddDays(22)));
 
         Assert.AreEqual(HttpStatusCode.BadRequest, resposta.StatusCode);
-        Assert.AreEqual(CodigosErro.ValidacaoFalhou, (await LerCorpoAsync(resposta)).GetProperty("code").GetString());
+        var corpo = await LerCorpoAsync(resposta);
+        Assert.AreEqual(CodigosErro.ValidacaoFalhou, corpo.GetProperty("code").GetString());
+        Assert.IsTrue(corpo.GetProperty("errors").TryGetProperty("data", out _));
+    }
+
+    [TestMethod]
+    public async Task Consultar_QuartoDiaDentroDaJanelaDe21Dias_RetornaSlots()
+    {
+        using var fabrica = CriarFabricaComBanco();
+        CriarSchema(fabrica);
+        using var cliente = fabrica.CreateClient(_opcoesCliente);
+        await RegistrarEEntrarAsync(cliente);
+        var barbearia = await CriarBarbeariaAsync(cliente);
+        var (profissionalId, servicoId, _) = await PrepararConfiguracaoAsync(fabrica, cliente, barbearia.Id);
+        var data = HojeNaBarbearia().AddDays(3);
+
+        var resposta = await cliente.GetAsync(Url(barbearia.Id, servicoId, profissionalId, data));
+
+        Assert.AreEqual(HttpStatusCode.OK, resposta.StatusCode, await resposta.Content.ReadAsStringAsync());
+        var corpo = await LerCorpoAsync(resposta);
+        Assert.IsTrue(corpo.GetProperty("hasAvailability").GetBoolean());
+        Assert.IsTrue(corpo.GetProperty("slots").GetArrayLength() > 0);
     }
 
     [TestMethod]

@@ -85,7 +85,7 @@ export class AgendamentosService {
     this.executar(
       () =>
         this.http.get<Disponibilidade>(
-          `/api/v1/barbearias/${barbeariaId}/disponibilidade?servicoId=${servicoId}&profissionalId=${profissionalId}&date=${data}&dias=1`,
+          `/api/v1/barbearias/${barbeariaId}/disponibilidade?servicoId=${servicoId}&profissionalId=${profissionalId}&date=${data}`,
           { withCredentials: true },
         ),
       (resposta) => this.slotsState.set(resposta.slots),
